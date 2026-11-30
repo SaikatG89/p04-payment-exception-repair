@@ -113,14 +113,14 @@ Audit date: Task 1.7 (Role 1), against branch `r1/task-1.7-audit`. Source: the C
 
 | # | Check | Result |
 |---|---|---|
-| 9.1 | Schema tests (`tests/test_schemas.py`) | 48 passing |
+| 9.1 | Schema tests (`tests/test_schemas.py`) | 52 passing |
 | 9.2 | Eval-spec consistency tests (`tests/test_eval_spec.py`) | 7 passing |
-| 9.3 | Generator and corpus tests (`tests/test_synthetic_data.py`) | 17 passing |
+| 9.3 | Generator and corpus tests (`tests/test_synthetic_data.py`) | 18 passing |
 | 9.4 | Lint (`ruff check scripts tests`) | Clean |
 | 9.5 | Generator reproduces committed data (seed 42) | Byte-identical (test) |
-| 9.6 | Fresh clone of `r1/task-1.7-audit` (commit `32c9e5b`), Python 3.12.16, `pytest` | 73 passing (48 schema, 7 spec, 17 corpus, 1 skeleton) |
+| 9.6 | Fresh clone of `r1/task-1.7-audit` (tip recorded in the PR), Python 3.12.16, `pytest` | 78 passing (52 schema, 7 spec, 18 corpus, 1 skeleton) |
 | 9.7 | Fresh clone: `ruff check scripts tests` | Clean |
-| 9.8 | Fresh clone: committed dataset bytes equal the generator's output | Yes. `data/eval_exceptions.jsonl` SHA-256 `72D62F27974097509365ACA75F0A6BDA40DE1E8923398121124453BFD9DC2CB9`, identical in clone and main |
+| 9.8 | Fresh clone: committed dataset bytes equal the generator's output | Yes. `data/eval_exceptions.jsonl` SHA-256 `75CACF44544FAA32480234A9BA1956AB645031F2BF48C83110D85EDCD0058EE9` (replaces the earlier `72D62F…`, which changed when malformed payment IDs were made unique, R1-15) |
 
 ---
 
@@ -128,4 +128,8 @@ Audit date: Task 1.7 (Role 1), against branch `r1/task-1.7-audit`. Source: the C
 
 1. The contract review of `schemas/` and `docs/solution-design.md` by all four members has not yet been held.
 2. Eval-spec rule IDs and thresholds must be checked against `config/` once Role 2 lands it (task plan H-4).
-3. Open assumptions in `docs/brd.md` §10 are not yet confirmed by the team.
+3. Open assumptions in `docs/brd.md` §10 are not yet confirmed by the team. Assumption A-1 (beneficiary fields, which decides that BE04 and BIC enrichment always route for approval) and the threshold values in A-2 must be confirmed by the team. A change to either means regenerating the labelled set.
+4. An independent reading of `docs/eval-spec.md` and the labelled cases was done by an AI reviewer working from the documents only. It found the defects logged as R1-15 to R1-19 (fixed) and raised minor points that are now resolved in the text. A human reading by a team member is still needed.
+5. Roles 2 and 4 must implement the formulas in `docs/eval-spec.md` and report results only from a live run. Until they do, no metric can be checked against the spec.
+6. Nothing else has been re-checked: no PR from Roles 2, 3 or 4 exists, so this checklist cannot be re-run against their work yet. Re-run it once those PRs are open.
+7. Open gap: the format of `approval_record_id` is defined only by the audit schema pattern, not in the BRD. Define it in the solution design before the MCP work starts.
