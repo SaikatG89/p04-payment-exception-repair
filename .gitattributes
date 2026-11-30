@@ -1,3 +1,8 @@
 # Keep shell scripts LF so they run in Git Bash, WSL and Docker
 *.sh text eol=lf
 * text=auto
+
+# Data and report bytes must be identical on every checkout: the evaluation report records the
+# SHA-256 of data/eval_exceptions.jsonl, and the generator's byte-identity test depends on it.
+data/** -text
+reports/** -text
