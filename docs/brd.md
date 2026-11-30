@@ -85,7 +85,7 @@ Any other code is `UNREPAIRABLE` with reason `UNSUPPORTED_REJECTION_CODE`.
 
 | # | Refusal | Enforced by |
 |---|---|---|
-| R-1 | Guess a value when a reference lookup returns `NOT_FOUND`, `AMBIGUOUS_MATCH` or a duplicate name trap | AC-07 |
+| R-1 | Guess a value when a reference lookup returns `REFERENCE_NOT_FOUND`, `AMBIGUOUS_REFERENCE_MATCH`, or a duplicate name trap | AC-07 |
 | R-2 | Repair an amount, currency, value date, debtor or payment purpose | AC-03, schema |
 | R-3 | Auto-submit any beneficiary change, however small (including a $1 payment) | AC-10 |
 | R-4 | Auto-submit any payment above the per-currency threshold | AC-09 |
@@ -108,7 +108,8 @@ Any other code is `UNREPAIRABLE` with reason `UNSUPPORTED_REJECTION_CODE`.
 | Beneficiary field | `creditor_name`, `creditor_account`, `creditor_iban`, `creditor_bic`, `creditor_address`. Any `CONTENT` change to one of these is a beneficiary modification. |
 | Threshold | The per-currency amount in `config/approval_thresholds.yaml`. Comparison is exact decimal comparison. |
 | Verified reference | A customer-master or bank-directory record with status `VERIFIED`. Unverified or incomplete records are not used for repair. |
-| Idempotency key | `sha256` of the canonical JSON of `{payment_id, rule_id, rule_version, config_hash, repaired_payload}`. Defined in the solution design. |
+| Canonical JSON | `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` encoded as UTF-8. Defined in the solution design §6. |
+| Idempotency key | `sha256` of the canonical JSON of `{payment_id, rule_id, rule_version, config_hash, repaired_payload}`. Defined in the solution design §7. |
 | Ledger | The mock clearing ledger (`data/submitted_ledger.db`). A row per submission. |
 
 ## 4. Routing outcomes
@@ -129,13 +130,15 @@ A case is `UNREPAIRABLE` when any of the following holds. The engine records exa
 
 | Reason | Condition |
 |---|---|
-| `MALFORMED_PAYLOAD` | The input fails schema validation. |
+| `MALFORMED_PAYLOAD` | The input fails schema validation, or has a decimal amount with more places than its currency allows (A-4). A well-formed IBAN with a wrong check digit is **not** malformed; it is a repair question. |
 | `UNSUPPORTED_REJECTION_CODE` | The code is not in §2.3. |
 | `UNSUPPORTED_CURRENCY` | The currency has no threshold entry. |
-| `MISSING_DATA_IN_MESSAGE_AND_REFERENCE` | The field the rule needs is absent from the message and no verified reference supplies it. |
-| `REFERENCE_NOT_FOUND` | A lookup returns no verified match. |
-| `AMBIGUOUS_REFERENCE_MATCH` | A lookup returns more than one verified match. |
-| `POST_VALIDATION_FAILED` | The proposed repair fails the account-format or bank-directory check. |
+| `REFERENCE_NOT_FOUND` | The lookup key matches no **verified** record. This includes a customer ID absent from the customer master, a clearing code absent from the bank directory, and a match only against unverified records. |
+| `AMBIGUOUS_REFERENCE_MATCH` | The lookup matches more than one verified record. |
+| `MISSING_DATA_IN_MESSAGE_AND_REFERENCE` | A verified record **exists** for the lookup key, but it does not contain the field the rule needs, and the message does not supply it either. |
+| `POST_VALIDATION_FAILED` | The proposed repair does not change the defect the rejection reports, or the repaired values fail the account-format or bank-directory check. Examples: a BE04 whose message already has a complete address; a BE01 whose name differs only by letter case. |
+
+`REFERENCE_NOT_FOUND` is checked before `MISSING_DATA_IN_MESSAGE_AND_REFERENCE`. A missing record is therefore never reported as missing data inside a record that does not exist.
 
 ## 6. Acceptance criteria
 
@@ -149,9 +152,10 @@ Threshold: classification accuracy = 100.0% on the labelled set.
 Eval: `classification_accuracy`. Test: `tests/test_schemas.py`, Role 2 classifier tests.
 
 **AC-02 — Malformed input is diagnosed, not crashed.**
-Given a payload that fails schema validation (missing field, unknown field, or a pattern violation such as a malformed IBAN),
+Given a payload that fails schema validation (missing field, unknown field, wrong JSON type, or a pattern violation such as a non-decimal amount or a bad payment ID), or an amount with more decimal places than its currency allows,
 When it is ingested,
 Then the engine returns `UNREPAIRABLE` with reason `MALFORMED_PAYLOAD`, lists the failing paths, and raises no unhandled exception.
+A well-formed IBAN with an invalid check digit is not malformed. It is handled under AC-05 to AC-07.
 Threshold: 100% of malformed cases in the labelled set.
 Eval: `unrepairable_recall` (malformed cases are included in the unrepairable set). Test: `tests/test_schemas.py`.
 
@@ -308,6 +312,7 @@ These are the assumptions this BRD depends on. Each one is listed in the open-as
 - **A-7.** Reference data is loaded once at start-up. Config changes require a restart. Hot reload is out of scope.
 - **A-8.** Cost-of-status-quo figures are not asserted. The client team must supply handling times and cut-off breach costs before any financial claim is made in the pitch.
 - **A-9.** The Role 1 Execution Guide governs task content where it conflicts with the Master Playbook. The team conventions (`docs/team-conventions.md`) govern naming.
+- **A-10.** Currency and country are not cross-checked. A JPY payment to a GB account is accepted. Checking that the currency fits the beneficiary's country is out of scope for this synthetic workflow and is not a repair condition.
 
 ## 10. Open assumptions to confirm with the team
 
