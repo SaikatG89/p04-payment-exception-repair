@@ -40,7 +40,9 @@ def eval_validator() -> Draft202012Validator:
             (case["$id"], Resource.from_contents(case, default_specification=DRAFT202012)),
         ]
     )
-    return Draft202012Validator(case, registry=registry, format_checker=Draft202012Validator.FORMAT_CHECKER)
+    return Draft202012Validator(
+        case, registry=registry, format_checker=Draft202012Validator.FORMAT_CHECKER
+    )
 
 
 def _spec_text() -> str:
