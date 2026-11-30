@@ -1,0 +1,65 @@
+[
+  {
+    "bic": "SYNBDEFF",
+    "bank_name": "Synthetic Harbour Bank",
+    "country": "DE",
+    "clearing_code": "99900001",
+    "status": "VERIFIED"
+  },
+  {
+    "bic": "SYNCDEFF",
+    "bank_name": "Synthetic Mercury Bank",
+    "country": "DE",
+    "clearing_code": "55500001",
+    "status": "VERIFIED"
+  },
+  {
+    "bic": "SYNDDEFF",
+    "bank_name": "Synthetic Lakeside Bank",
+    "country": "DE",
+    "clearing_code": "55500001",
+    "status": "VERIFIED"
+  },
+  {
+    "bic": "SYNFDEFF",
+    "bank_name": "Synthetic Harbour Bank",
+    "country": "DE",
+    "clearing_code": "77700002",
+    "status": "VERIFIED"
+  },
+  {
+    "bic": "SYNGDEFF",
+    "bank_name": "Synthetic Lantern Bank",
+    "country": "DE",
+    "clearing_code": "77700001",
+    "status": "UNVERIFIED"
+  },
+  {
+    "bic": "SYNBGB2L",
+    "bank_name": "Synthetic Thames Bank",
+    "country": "GB",
+    "clearing_code": "601613",
+    "status": "VERIFIED"
+  },
+  {
+    "bic": "SYNDGB2L",
+    "bank_name": "Synthetic Bridge Bank",
+    "country": "GB",
+    "clearing_code": "601614",
+    "status": "VERIFIED"
+  },
+  {
+    "bic": "SYNBNL2A",
+    "bank_name": "Synthetic Canal Bank",
+    "country": "NL",
+    "clearing_code": "10001",
+    "status": "VERIFIED"
+  },
+  {
+    "bic": "SYNBIE2D",
+    "bank_name": "Synthetic Quay Bank",
+    "country": "IE",
+    "clearing_code": "900001",
+    "status": "VERIFIED"
+  }
+]

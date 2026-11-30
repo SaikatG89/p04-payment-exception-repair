@@ -1,0 +1,27 @@
+{
+  "version": "1.0.0",
+  "checksum": "ISO 7064 Mod-97-10",
+  "countries": {
+    "DE": {
+      "iban_length": 22,
+      "bban_pattern": "^[0-9]{18}$",
+      "synthetic_bank_identifier": "99900001"
+    },
+    "GB": {
+      "iban_length": 22,
+      "bban_pattern": "^[A-Z]{4}[0-9]{14}$",
+      "synthetic_bank_identifier": "SYNB"
+    },
+    "NL": {
+      "iban_length": 18,
+      "bban_pattern": "^[A-Z]{4}[0-9]{10}$",
+      "synthetic_bank_identifier": "SYNB"
+    },
+    "IE": {
+      "iban_length": 22,
+      "bban_pattern": "^[A-Z]{4}[0-9]{14}$",
+      "synthetic_bank_identifier": "SYNB"
+    }
+  },
+  "note": "Synthetic. Bank identifiers are reserved synthetic values (docs/brd.md section 2.4)."
+}
