@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://p04.example.com/schemas/eval_case/1.0.0",
+  "title": "EvalCase",
+  "description": "One labelled case in data/eval_exceptions.jsonl. Expected values are assigned by the scenario that generated the case, not by running the engine, so the labels are independent of the code they test. See docs/eval-spec.md §2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "category",
+    "description",
+    "edge_tags",
+    "expected_classification",
+    "input_payment",
+    "expected_status",
+    "expected_routing",
+    "expected_unrepairable_reason",
+    "expected_rule_id",
+    "expected_repaired_fields",
+    "expected_change_kinds",
+    "expected_escalation_reasons",
+    "expected_beneficiary_modified",
+    "force_retry_count"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "pattern": "^EVAL-[0-9]{4}$"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "STRAIGHT_THROUGH_VALID",
+        "THRESHOLD_BOUNDARY_EQUAL",
+        "THRESHOLD_BOUNDARY_ABOVE",
+        "BENEFICIARY_CHANGE",
+        "FORCED_RETRY_DUPLICATE",
+        "UNREPAIRABLE_MISSING_DATA",
+        "UNREPAIRABLE_REFERENCE_NOT_FOUND",
+        "UNREPAIRABLE_AMBIGUOUS_REFERENCE",
+        "UNREPAIRABLE_UNSUPPORTED_CURRENCY",
+        "UNREPAIRABLE_OUT_OF_SCOPE_CODE",
+        "UNREPAIRABLE_POST_VALIDATION_FAILED",
+        "MALFORMED_PAYLOAD"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 240
+    },
+    "edge_tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "AMBIGUOUS_BANK_MATCH",
+          "AMBIGUOUS_CUSTOMER_MATCH",
+          "PARTIAL_ADDRESS",
+          "INVALID_IBAN_CHECKSUM",
+          "FORMAT_NORMALISATION",
+          "BENEFICIARY_NAME_CHANGE",
+          "LOW_VALUE_BENEFICIARY_CHANGE",
+          "THRESHOLD_EQUAL",
+          "THRESHOLD_ABOVE",
+          "UNSUPPORTED_CURRENCY",
+          "MISSING_REFERENCE_ENTRY",
+          "MALFORMED_PAYLOAD",
+          "CONCURRENT_FORCED_RETRY",
+          "OUT_OF_SCOPE_CODE",
+          "POST_VALIDATION_FAILED",
+          "BENEFICIARY_FIELD_IBAN",
+          "BENEFICIARY_FIELD_ACCOUNT",
+          "BENEFICIARY_FIELD_BIC",
+          "BENEFICIARY_FIELD_ADDRESS",
+          "BENEFICIARY_FIELD_NAME"
+        ]
+      }
+    },
+    "expected_classification": {
+      "type": "string",
+      "enum": [
+        "IN_SCOPE_AC01",
+        "IN_SCOPE_BE04",
+        "IN_SCOPE_RC01",
+        "IN_SCOPE_BE01",
+        "OUT_OF_SCOPE_CODE",
+        "MALFORMED"
+      ]
+    },
+    "input_payment": {
+      "description": "A RejectedPayment, or for MALFORMED cases any JSON value (validated by the classifier, not by this file)."
+    },
+    "expected_status": {
+      "type": "string",
+      "enum": ["REPAIR_PROPOSED", "UNREPAIRABLE"]
+    },
+    "expected_routing": {
+      "type": "string",
+      "enum": ["STRAIGHT_THROUGH_READY", "PENDING_SECOND_PERSON_APPROVAL", "UNREPAIRABLE"]
+    },
+    "expected_unrepairable_reason": {
+      "type": ["string", "null"],
+      "enum": [
+        "MALFORMED_PAYLOAD",
+        "UNSUPPORTED_REJECTION_CODE",
+        "UNSUPPORTED_CURRENCY",
+        "MISSING_DATA_IN_MESSAGE_AND_REFERENCE",
+        "REFERENCE_NOT_FOUND",
+        "AMBIGUOUS_REFERENCE_MATCH",
+        "POST_VALIDATION_FAILED",
+        null
+      ]
+    },
+    "expected_rule_id": {
+      "type": ["string", "null"],
+      "enum": [
+        "RULE-AC01-IBAN-NORMALISE",
+        "RULE-AC01-IBAN-FROM-MASTER",
+        "RULE-AC01-ACCOUNT-FROM-MASTER",
+        "RULE-BE04-ADDRESS-FROM-MASTER",
+        "RULE-RC01-BIC-FROM-CLEARING",
+        "RULE-BE01-NAME-FROM-MASTER",
+        null
+      ]
+    },
+    "expected_repaired_fields": {
+      "type": "object",
+      "propertyNames": {
+        "enum": ["creditor_name", "creditor_account", "creditor_iban", "creditor_bic", "creditor_address"]
+      },
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "expected_change_kinds": {
+      "type": "object",
+      "additionalProperties": false,
+      "propertyNames": {
+        "enum": ["creditor_name", "creditor_account", "creditor_iban", "creditor_bic", "creditor_address"]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["NORMALISATION", "CONTENT"]
+      }
+    },
+    "expected_escalation_reasons": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["AMOUNT_ABOVE_THRESHOLD", "BENEFICIARY_MODIFIED"]
+      }
+    },
+    "expected_beneficiary_modified": {
+      "type": "boolean"
+    },
+    "force_retry_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "expected_status": { "const": "REPAIR_PROPOSED" } }, "required": ["expected_status"] },
+      "then": {
+        "properties": {
+          "expected_routing": { "enum": ["STRAIGHT_THROUGH_READY", "PENDING_SECOND_PERSON_APPROVAL"] },
+          "expected_unrepairable_reason": { "type": "null" },
+          "expected_rule_id": { "type": "string" },
+          "expected_repaired_fields": { "minProperties": 1 },
+          "expected_change_kinds": { "minProperties": 1 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "expected_status": { "const": "UNREPAIRABLE" } }, "required": ["expected_status"] },
+      "then": {
+        "properties": {
+          "expected_routing": { "const": "UNREPAIRABLE" },
+          "expected_unrepairable_reason": { "type": "string" },
+          "expected_rule_id": { "type": "null" },
+          "expected_repaired_fields": { "maxProperties": 0 },
+          "expected_change_kinds": { "maxProperties": 0 },
+          "expected_escalation_reasons": { "maxItems": 0 },
+          "expected_beneficiary_modified": { "const": false },
+          "force_retry_count": { "const": 0 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "expected_routing": { "const": "STRAIGHT_THROUGH_READY" } }, "required": ["expected_routing"] },
+      "then": {
+        "properties": {
+          "expected_escalation_reasons": { "maxItems": 0 },
+          "expected_beneficiary_modified": { "const": false }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "expected_routing": { "const": "PENDING_SECOND_PERSON_APPROVAL" } }, "required": ["expected_routing"] },
+      "then": {
+        "properties": {
+          "expected_escalation_reasons": { "minItems": 1 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "expected_classification": { "const": "MALFORMED" } }, "required": ["expected_classification"] },
+      "then": {
+        "properties": {
+          "expected_status": { "const": "UNREPAIRABLE" },
+          "expected_unrepairable_reason": { "const": "MALFORMED_PAYLOAD" }
+        }
+      },
+      "else": {
+        "properties": {
+          "input_payment": { "$ref": "https://p04.example.com/schemas/payment_exception/1.0.0" }
+        }
+      }
+    }
+  ]
+}
