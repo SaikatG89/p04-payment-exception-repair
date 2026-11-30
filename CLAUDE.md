@@ -33,7 +33,8 @@ config/*.yaml -> src/config/loader (Pydantic, config_hash)     CI gate: scripts/
 6. **Synthetic data only.** No real names, IBANs, BICs, customer or client data.
 7. **No secrets or raw PII in code, logs, tests or this context.** Mask account identifiers to
    the last 4 characters in logs. Secrets come from `src/security/secrets_provider.py` and env vars.
-   You are blocked from reading `.env*` files; do not try to work around it.
+   You are blocked from reading `.env*` files (`.env.example` is allowed) and key files. Never
+   work around a block with another tool or command; ask the human instead.
 
 ## Python conventions
 - Python 3.12. Type hints on every function signature. No bare `except:`.
@@ -53,6 +54,14 @@ config/*.yaml -> src/config/loader (Pydantic, config_hash)     CI gate: scripts/
 comparison · `src/mcp_gateway` idempotency + MCP · `src/api` FastAPI · `src/security` secrets ·
 `config/` rules YAML · `schemas/` JSON Schemas · `data/` synthetic data · `scripts/` CI, deploy, probes ·
 `docs/` BRD, design, ADRs, evidence.
+
+## Starting and finishing a task
+- **Start** with `/task-workflow start <id>`. It checks the task's inputs in
+  `docs/tasks/README.md` against `origin/main`. If any input isn't merged yet, **stop** and tell
+  the human which task and owner it waits on. Don't stub another role's deliverable unless the
+  human explicitly tells you to.
+- **Finish** with `/task-workflow finish <id>`. It writes `docs/tasks/task-<id>-<slug>.md` (what
+  was built, how teammates use it, evidence, next steps) and updates the tracker.
 
 ## Before you say a task is done
 Run all of these and paste the real output. A task is not done if any fails:

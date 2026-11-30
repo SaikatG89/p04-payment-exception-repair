@@ -48,7 +48,14 @@ Use the Role-guide numbers in branch names and PR titles (for example, eval-spec
 - Start a fresh Claude Code session per task.
 - Log a caught agent defect in `docs/agent-review-log.md` **in the same PR that fixes it**.
 - Synthetic data only. Never put real names, IBANs, BICs or client data anywhere in the repo.
+  Synthetic email addresses use reserved domains (`bank.example`, `example.com`, `*.test`).
+- **Dependency gate:** before starting a task, run `/task-workflow start <id>`. If an input isn't
+  merged to `main`, don't start; review or unblock the upstream PR instead.
+- **Handover doc:** every task PR includes `docs/tasks/task-<id>-<slug>.md` and updates its row
+  in `docs/tasks/README.md` (`/task-workflow finish <id>` writes both).
+- Start Claude Code from the repo folder, or none of the project guardrails load.
 
 ## Critical-path order
 1.1 → 1.2 → **contract review (all 4)** → 2.2 → 1.5 → 2.3 → 2.4 → 3.3 / 2.5 → 4.2 → 4.3.
+Full dependency table and status: [docs/tasks/README.md](tasks/README.md).
 Until 1.5 lands, Role 2 tests against small hand-written fixtures under `tests/fixtures/`.
