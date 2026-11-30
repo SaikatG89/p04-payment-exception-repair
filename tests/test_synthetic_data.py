@@ -102,6 +102,13 @@ def test_eval_set_meets_minimum_size_and_ids_are_unique(gen, built) -> None:
     assert ids == sorted(ids) and len(set(ids)) == len(ids)
 
 
+def test_eval_inputs_have_unique_payment_ids(built) -> None:
+    """Regression guard for review finding R1-15: malformed cases once shared PAY-00000147."""
+    ids = [c["input_payment"].get("payment_id") for c in built["cases"]]
+    duplicates = sorted({i for i in ids if ids.count(i) > 1})
+    assert duplicates == []
+
+
 def test_eval_lines_are_one_json_object_each(built) -> None:
     lines = built["files"]["eval_exceptions.jsonl"].splitlines()
     assert len(lines) == len(built["cases"])

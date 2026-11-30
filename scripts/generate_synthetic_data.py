@@ -1037,14 +1037,16 @@ def eval_cases(primary: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     )
 
     # 48-52. Malformed payloads. Each is broken in a different way.
+    # Each malformed case gets its own payment ID, so no two eval inputs share one (review finding).
     valid = pay("AC01", "EUR", "250.00", "CUST-000001")
     missing = {k: v for k, v in valid.items() if k != "creditor_name"}
+    missing["payment_id"] = pid()
     book.malformed("Required field creditor_name is missing", missing)
-    extra = dict(valid, remarks="not in contract")
+    extra = dict(valid, remarks="not in contract", payment_id=pid())
     book.malformed("Unknown field remarks is present", extra)
-    numeric = dict(valid, amount=250.0)
+    numeric = dict(valid, amount=250.0, payment_id=pid())
     book.malformed("Amount supplied as a JSON number, not a decimal string", numeric)
-    three_dp = dict(valid, currency="USD", amount="10000.001")
+    three_dp = dict(valid, currency="USD", amount="10000.001", payment_id=pid())
     book.malformed(
         "USD amount with three decimal places breaks the two-place minor-unit rule", three_dp
     )
