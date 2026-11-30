@@ -1,0 +1,3 @@
+# Keep shell scripts LF so they run in Git Bash, WSL and Docker
+*.sh text eol=lf
+* text=auto
