@@ -34,3 +34,7 @@ select = ["E", "F", "I", "B", "UP", "S"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# Dev tooling runs fixed executables (git, the venv's python) with repo-controlled args;
+# subprocess warnings S603/S607 do not apply. Application code under src/ stays strict.
+".claude/hooks/**" = ["S603", "S607"]
+"scripts/**" = ["S603", "S607"]
