@@ -118,7 +118,9 @@ Audit date: Task 1.7 (Role 1), against branch `r1/task-1.7-audit`. Source: the C
 | 9.3 | Generator and corpus tests (`tests/test_synthetic_data.py`) | 17 passing |
 | 9.4 | Lint (`ruff check scripts tests`) | Clean |
 | 9.5 | Generator reproduces committed data (seed 42) | Byte-identical (test) |
-| 9.6 | Fresh clone, Python 3.12, full Role 1 test run | Recorded in the Task 1.7 PR description |
+| 9.6 | Fresh clone of `r1/task-1.7-audit` (commit `32c9e5b`), Python 3.12.16, `pytest` | 73 passing (48 schema, 7 spec, 17 corpus, 1 skeleton) |
+| 9.7 | Fresh clone: `ruff check scripts tests` | Clean |
+| 9.8 | Fresh clone: committed dataset bytes equal the generator's output | Yes. `data/eval_exceptions.jsonl` SHA-256 `72D62F27974097509365ACA75F0A6BDA40DE1E8923398121124453BFD9DC2CB9`, identical in clone and main |
 
 ---
 
