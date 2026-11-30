@@ -1,0 +1,1145 @@
+[
+  {
+    "record_id": "CUST-000001-01",
+    "customer_ref_id": "CUST-000001",
+    "legal_name": "Synthetic Creditor Beta",
+    "status": "VERIFIED",
+    "iban": "DE24999000010000012345",
+    "account_number": null,
+    "address": {
+      "line1": "1 Example Street",
+      "city": "Testville",
+      "postcode": "10001",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000002-01",
+    "customer_ref_id": "CUST-000002",
+    "legal_name": "Synthetic Creditor Gamma",
+    "status": "VERIFIED",
+    "iban": "GB81SYNB60161331926819",
+    "account_number": null,
+    "address": {
+      "line1": "5 Riverside Court",
+      "city": "Mocktown",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000003-01",
+    "customer_ref_id": "CUST-000003",
+    "legal_name": "Synthetic Creditor Epsilon",
+    "status": "VERIFIED",
+    "iban": "DE63999000010000000003",
+    "account_number": null,
+    "address": {
+      "line1": "2 Sample Road",
+      "city": "Mocktown",
+      "postcode": "20002",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000004-01",
+    "customer_ref_id": "CUST-000004",
+    "legal_name": "Synthetic Creditor Delta",
+    "status": "VERIFIED",
+    "iban": "GB62SYNB60161404000004",
+    "account_number": null,
+    "address": {
+      "line1": "9 Lantern Way",
+      "city": "Mocktown",
+      "postcode": null,
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000005-01",
+    "customer_ref_id": "CUST-000005",
+    "legal_name": "Synthetic Creditor Mu",
+    "status": "VERIFIED",
+    "iban": "DE09999000010000000005",
+    "account_number": null,
+    "address": {
+      "line1": "3 Quay Street",
+      "city": "Port Synthetic",
+      "postcode": "30003",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000005-02",
+    "customer_ref_id": "CUST-000005",
+    "legal_name": "Synthetic Creditor Mu Holdings",
+    "status": "VERIFIED",
+    "iban": "DE17999000010000000055",
+    "account_number": null,
+    "address": {
+      "line1": "4 Quay Street",
+      "city": "Port Synthetic",
+      "postcode": "30004",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000006-01",
+    "customer_ref_id": "CUST-000006",
+    "legal_name": "Synthetic Creditor Rho",
+    "status": "UNVERIFIED",
+    "iban": "DE79999000010000000006",
+    "account_number": null,
+    "address": null
+  },
+  {
+    "record_id": "CUST-000006-02",
+    "customer_ref_id": "CUST-000006",
+    "legal_name": "Synthetic Creditor Rho",
+    "status": "VERIFIED",
+    "iban": null,
+    "account_number": null,
+    "address": {
+      "line1": "6 Quay Street",
+      "city": "Port Synthetic",
+      "postcode": "30006",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000007-01",
+    "customer_ref_id": "CUST-000007",
+    "legal_name": "Synthetic Creditor Nu",
+    "status": "VERIFIED",
+    "iban": null,
+    "account_number": "0070071234",
+    "address": {
+      "line1": "7 Canal Path",
+      "city": "Riverton",
+      "postcode": "40007",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000008-01",
+    "customer_ref_id": "CUST-000008",
+    "legal_name": "Synthetic Alder Brightwater GmbH",
+    "status": "VERIFIED",
+    "iban": "DE20999000010000100008",
+    "account_number": null,
+    "address": {
+      "line1": "18 Example Street",
+      "city": "Testville",
+      "postcode": "39256",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000009-01",
+    "customer_ref_id": "CUST-000009",
+    "legal_name": "Synthetic Nimbus Meridian Ltd",
+    "status": "VERIFIED",
+    "iban": "DE90999000010000100009",
+    "account_number": null,
+    "address": {
+      "line1": "28 Example Street",
+      "city": "Mocktown",
+      "postcode": "22280",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000010-01",
+    "customer_ref_id": "CUST-000010",
+    "legal_name": "Synthetic Granite Westfield Trading",
+    "status": "VERIFIED",
+    "iban": "DE63999000010000100010",
+    "account_number": null,
+    "address": {
+      "line1": "58 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "38893",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000011-01",
+    "customer_ref_id": "CUST-000011",
+    "legal_name": "Synthetic Fjord Ironbridge Holdings",
+    "status": "VERIFIED",
+    "iban": "DE36999000010000100011",
+    "account_number": null,
+    "address": {
+      "line1": "20 Example Street",
+      "city": "Mocktown",
+      "postcode": "46421",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000012-01",
+    "customer_ref_id": "CUST-000012",
+    "legal_name": "Synthetic Dune Northgate Trading",
+    "status": "VERIFIED",
+    "iban": "NL47SYNB1000000012",
+    "account_number": null,
+    "address": {
+      "line1": "46 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000013-01",
+    "customer_ref_id": "CUST-000013",
+    "legal_name": "Synthetic Birch Silverline Partners",
+    "status": "VERIFIED",
+    "iban": "NL20SYNB1000000013",
+    "account_number": null,
+    "address": {
+      "line1": "49 Example Street",
+      "city": "Testville",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000014-01",
+    "customer_ref_id": "CUST-000014",
+    "legal_name": "Synthetic Lumen Orchard GmbH",
+    "status": "VERIFIED",
+    "iban": "NL90SYNB1000000014",
+    "account_number": null,
+    "address": {
+      "line1": "6 Example Street",
+      "city": "Mocktown",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000015-01",
+    "customer_ref_id": "CUST-000015",
+    "legal_name": "Synthetic Cedar Summit Ltd",
+    "status": "VERIFIED",
+    "iban": "NL63SYNB1000000015",
+    "account_number": null,
+    "address": {
+      "line1": "36 Example Street",
+      "city": "Riverton",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000016-01",
+    "customer_ref_id": "CUST-000016",
+    "legal_name": "Synthetic Fjord Halcyon Holdings",
+    "status": "VERIFIED",
+    "iban": "NL36SYNB1000000016",
+    "account_number": null,
+    "address": {
+      "line1": "86 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000017-01",
+    "customer_ref_id": "CUST-000017",
+    "legal_name": "Synthetic Fjord Westfield GmbH",
+    "status": "VERIFIED",
+    "iban": "DE68999000010000100017",
+    "account_number": null,
+    "address": {
+      "line1": "60 Example Street",
+      "city": "Riverton",
+      "postcode": "31417",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000018-01",
+    "customer_ref_id": "CUST-000018",
+    "legal_name": "Synthetic Harbour Halcyon Ltd",
+    "status": "VERIFIED",
+    "iban": "NL79SYNB1000000018",
+    "account_number": null,
+    "address": {
+      "line1": "5 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000019-01",
+    "customer_ref_id": "CUST-000019",
+    "legal_name": "Synthetic Iris Northgate GmbH",
+    "status": "VERIFIED",
+    "iban": "IE34SYNB90000210000019",
+    "account_number": null,
+    "address": {
+      "line1": "92 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000020-01",
+    "customer_ref_id": "CUST-000020",
+    "legal_name": "Synthetic Pine Ironbridge Trading",
+    "status": "VERIFIED",
+    "iban": "GB53SYNB60161510000020",
+    "account_number": null,
+    "address": {
+      "line1": "34 Example Street",
+      "city": "Mocktown",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000021-01",
+    "customer_ref_id": "CUST-000021",
+    "legal_name": "Synthetic Iris Orchard Trading",
+    "status": "VERIFIED",
+    "iban": "GB26SYNB60161510000021",
+    "account_number": null,
+    "address": {
+      "line1": "52 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000022-01",
+    "customer_ref_id": "CUST-000022",
+    "legal_name": "Synthetic Ember Westfield Trading",
+    "status": "VERIFIED",
+    "iban": "GB96SYNB60161510000022",
+    "account_number": null,
+    "address": {
+      "line1": "97 Example Street",
+      "city": "Testville",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000023-01",
+    "customer_ref_id": "CUST-000023",
+    "legal_name": "Synthetic Ember Crescent Trading",
+    "status": "VERIFIED",
+    "iban": "DE03999000010000100023",
+    "account_number": null,
+    "address": {
+      "line1": "9 Example Street",
+      "city": "Riverton",
+      "postcode": "88172",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000024-01",
+    "customer_ref_id": "CUST-000024",
+    "legal_name": "Synthetic Onyx Westfield Holdings",
+    "status": "VERIFIED",
+    "iban": "IE93SYNB90000210000024",
+    "account_number": null,
+    "address": {
+      "line1": "2 Example Street",
+      "city": "Testville",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000025-01",
+    "customer_ref_id": "CUST-000025",
+    "legal_name": "Synthetic Kestrel Northgate Holdings",
+    "status": "VERIFIED",
+    "iban": "NL84SYNB1000000025",
+    "account_number": null,
+    "address": {
+      "line1": "21 Example Street",
+      "city": "Riverton",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000026-01",
+    "customer_ref_id": "CUST-000026",
+    "legal_name": "Synthetic Iris Westfield GmbH",
+    "status": "VERIFIED",
+    "iban": "DE19999000010000100026",
+    "account_number": null,
+    "address": {
+      "line1": "14 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "76542",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000027-01",
+    "customer_ref_id": "CUST-000027",
+    "legal_name": "Synthetic Ember Halcyon GmbH",
+    "status": "VERIFIED",
+    "iban": "GB58SYNB60161510000027",
+    "account_number": null,
+    "address": {
+      "line1": "68 Example Street",
+      "city": "Testville",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000028-01",
+    "customer_ref_id": "CUST-000028",
+    "legal_name": "Synthetic Pine Meridian Ltd",
+    "status": "VERIFIED",
+    "iban": "NL03SYNB1000000028",
+    "account_number": null,
+    "address": {
+      "line1": "40 Example Street",
+      "city": "Mocktown",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000029-01",
+    "customer_ref_id": "CUST-000029",
+    "legal_name": "Synthetic Harbour Orchard Ltd",
+    "status": "VERIFIED",
+    "iban": "DE35999000010000100029",
+    "account_number": null,
+    "address": {
+      "line1": "94 Example Street",
+      "city": "Riverton",
+      "postcode": "21226",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000030-01",
+    "customer_ref_id": "CUST-000030",
+    "legal_name": "Synthetic Ember Crescent Trading",
+    "status": "VERIFIED",
+    "iban": "DE08999000010000100030",
+    "account_number": null,
+    "address": {
+      "line1": "22 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "82063",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000031-01",
+    "customer_ref_id": "CUST-000031",
+    "legal_name": "Synthetic Granite Westfield GmbH",
+    "status": "VERIFIED",
+    "iban": "IE98SYNB90000210000031",
+    "account_number": null,
+    "address": {
+      "line1": "52 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000032-01",
+    "customer_ref_id": "CUST-000032",
+    "legal_name": "Synthetic Onyx Northgate GmbH",
+    "status": "VERIFIED",
+    "iban": "IE71SYNB90000210000032",
+    "account_number": null,
+    "address": {
+      "line1": "9 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000033-01",
+    "customer_ref_id": "CUST-000033",
+    "legal_name": "Synthetic Harbour Orchard GmbH",
+    "status": "VERIFIED",
+    "iban": "DE24999000010000100033",
+    "account_number": null,
+    "address": {
+      "line1": "10 Example Street",
+      "city": "Testville",
+      "postcode": "10942",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000034-01",
+    "customer_ref_id": "CUST-000034",
+    "legal_name": "Synthetic Cedar Meridian Holdings",
+    "status": "VERIFIED",
+    "iban": "GB63SYNB60161510000034",
+    "account_number": null,
+    "address": {
+      "line1": "66 Example Street",
+      "city": "Mocktown",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000035-01",
+    "customer_ref_id": "CUST-000035",
+    "legal_name": "Synthetic Pine Summit Partners",
+    "status": "VERIFIED",
+    "iban": "NL08SYNB1000000035",
+    "account_number": null,
+    "address": {
+      "line1": "93 Example Street",
+      "city": "Riverton",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000036-01",
+    "customer_ref_id": "CUST-000036",
+    "legal_name": "Synthetic Pine Ironbridge GmbH",
+    "status": "VERIFIED",
+    "iban": "GB09SYNB60161510000036",
+    "account_number": null,
+    "address": {
+      "line1": "13 Example Street",
+      "city": "Riverton",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000037-01",
+    "customer_ref_id": "CUST-000037",
+    "legal_name": "Synthetic Nimbus Ironbridge Trading",
+    "status": "VERIFIED",
+    "iban": "NL51SYNB1000000037",
+    "account_number": null,
+    "address": {
+      "line1": "87 Example Street",
+      "city": "Testville",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000038-01",
+    "customer_ref_id": "CUST-000038",
+    "legal_name": "Synthetic Maple Halcyon Ltd",
+    "status": "VERIFIED",
+    "iban": "DE83999000010000100038",
+    "account_number": null,
+    "address": {
+      "line1": "25 Example Street",
+      "city": "Mocktown",
+      "postcode": "42591",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000039-01",
+    "customer_ref_id": "CUST-000039",
+    "legal_name": "Synthetic Ember Ironbridge GmbH",
+    "status": "VERIFIED",
+    "iban": "IE76SYNB90000210000039",
+    "account_number": null,
+    "address": {
+      "line1": "60 Example Street",
+      "city": "Mocktown",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000040-01",
+    "customer_ref_id": "CUST-000040",
+    "legal_name": "Synthetic Onyx Westfield Ltd",
+    "status": "VERIFIED",
+    "iban": "DE29999000010000100040",
+    "account_number": null,
+    "address": {
+      "line1": "84 Example Street",
+      "city": "Testville",
+      "postcode": "16630",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000041-01",
+    "customer_ref_id": "CUST-000041",
+    "legal_name": "Synthetic Harbour Crescent Trading",
+    "status": "VERIFIED",
+    "iban": "DE02999000010000100041",
+    "account_number": null,
+    "address": {
+      "line1": "62 Example Street",
+      "city": "Mocktown",
+      "postcode": "73653",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000042-01",
+    "customer_ref_id": "CUST-000042",
+    "legal_name": "Synthetic Birch Crescent Trading",
+    "status": "VERIFIED",
+    "iban": "IE92SYNB90000210000042",
+    "account_number": null,
+    "address": {
+      "line1": "50 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000043-01",
+    "customer_ref_id": "CUST-000043",
+    "legal_name": "Synthetic Juniper Ironbridge Partners",
+    "status": "VERIFIED",
+    "iban": "IE65SYNB90000210000043",
+    "account_number": null,
+    "address": {
+      "line1": "92 Example Street",
+      "city": "Riverton",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000044-01",
+    "customer_ref_id": "CUST-000044",
+    "legal_name": "Synthetic Granite Brightwater GmbH",
+    "status": "VERIFIED",
+    "iban": "GB84SYNB60161510000044",
+    "account_number": null,
+    "address": {
+      "line1": "75 Example Street",
+      "city": "Testville",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000045-01",
+    "customer_ref_id": "CUST-000045",
+    "legal_name": "Synthetic Birch Meridian Partners",
+    "status": "VERIFIED",
+    "iban": "NL29SYNB1000000045",
+    "account_number": null,
+    "address": {
+      "line1": "65 Example Street",
+      "city": "Mocktown",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000046-01",
+    "customer_ref_id": "CUST-000046",
+    "legal_name": "Synthetic Cedar Crescent Ltd",
+    "status": "VERIFIED",
+    "iban": "DE61999000010000100046",
+    "account_number": null,
+    "address": {
+      "line1": "9 Example Street",
+      "city": "Mocktown",
+      "postcode": "87992",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000047-01",
+    "customer_ref_id": "CUST-000047",
+    "legal_name": "Synthetic Dune Orchard GmbH",
+    "status": "VERIFIED",
+    "iban": "IE54SYNB90000210000047",
+    "account_number": null,
+    "address": {
+      "line1": "77 Example Street",
+      "city": "Testville",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000048-01",
+    "customer_ref_id": "CUST-000048",
+    "legal_name": "Synthetic Nimbus Orchard Partners",
+    "status": "VERIFIED",
+    "iban": "DE07999000010000100048",
+    "account_number": null,
+    "address": {
+      "line1": "41 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "78522",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000049-01",
+    "customer_ref_id": "CUST-000049",
+    "legal_name": "Synthetic Kestrel Summit Holdings",
+    "status": "VERIFIED",
+    "iban": "GB46SYNB60161510000049",
+    "account_number": null,
+    "address": {
+      "line1": "17 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000050-01",
+    "customer_ref_id": "CUST-000050",
+    "legal_name": "Synthetic Kestrel Northgate Ltd",
+    "status": "VERIFIED",
+    "iban": "IE70SYNB90000210000050",
+    "account_number": null,
+    "address": {
+      "line1": "80 Example Street",
+      "city": "Testville",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000051-01",
+    "customer_ref_id": "CUST-000051",
+    "legal_name": "Synthetic Granite Westfield Holdings",
+    "status": "VERIFIED",
+    "iban": "DE23999000010000100051",
+    "account_number": null,
+    "address": {
+      "line1": "45 Example Street",
+      "city": "Testville",
+      "postcode": "27361",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000052-01",
+    "customer_ref_id": "CUST-000052",
+    "legal_name": "Synthetic Lumen Brightwater GmbH",
+    "status": "VERIFIED",
+    "iban": "GB62SYNB60161510000052",
+    "account_number": null,
+    "address": {
+      "line1": "70 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000053-01",
+    "customer_ref_id": "CUST-000053",
+    "legal_name": "Synthetic Juniper Northgate GmbH",
+    "status": "VERIFIED",
+    "iban": "DE66999000010000100053",
+    "account_number": null,
+    "address": {
+      "line1": "15 Example Street",
+      "city": "Testville",
+      "postcode": "44664",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000054-01",
+    "customer_ref_id": "CUST-000054",
+    "legal_name": "Synthetic Iris Brightwater Partners",
+    "status": "VERIFIED",
+    "iban": "GB08SYNB60161510000054",
+    "account_number": null,
+    "address": {
+      "line1": "92 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000055-01",
+    "customer_ref_id": "CUST-000055",
+    "legal_name": "Synthetic Iris Westfield Trading",
+    "status": "VERIFIED",
+    "iban": "GB78SYNB60161510000055",
+    "account_number": null,
+    "address": {
+      "line1": "7 Example Street",
+      "city": "Testville",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000056-01",
+    "customer_ref_id": "CUST-000056",
+    "legal_name": "Synthetic Iris Meridian Ltd",
+    "status": "VERIFIED",
+    "iban": "IE05SYNB90000210000056",
+    "account_number": null,
+    "address": {
+      "line1": "99 Example Street",
+      "city": "Mocktown",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000057-01",
+    "customer_ref_id": "CUST-000057",
+    "legal_name": "Synthetic Fjord Silverline Partners",
+    "status": "VERIFIED",
+    "iban": "NL93SYNB1000000057",
+    "account_number": null,
+    "address": {
+      "line1": "72 Example Street",
+      "city": "Testville",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000058-01",
+    "customer_ref_id": "CUST-000058",
+    "legal_name": "Synthetic Cedar Crescent Partners",
+    "status": "VERIFIED",
+    "iban": "DE28999000010000100058",
+    "account_number": null,
+    "address": {
+      "line1": "48 Example Street",
+      "city": "Mocktown",
+      "postcode": "14722",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000059-01",
+    "customer_ref_id": "CUST-000059",
+    "legal_name": "Synthetic Ember Meridian Holdings",
+    "status": "VERIFIED",
+    "iban": "IE21SYNB90000210000059",
+    "account_number": null,
+    "address": {
+      "line1": "6 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000060-01",
+    "customer_ref_id": "CUST-000060",
+    "legal_name": "Synthetic Harbour Northgate Holdings",
+    "status": "VERIFIED",
+    "iban": "GB40SYNB60161510000060",
+    "account_number": null,
+    "address": {
+      "line1": "53 Example Street",
+      "city": "Mocktown",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000061-01",
+    "customer_ref_id": "CUST-000061",
+    "legal_name": "Synthetic Fjord Crescent Trading",
+    "status": "VERIFIED",
+    "iban": "GB13SYNB60161510000061",
+    "account_number": null,
+    "address": {
+      "line1": "23 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000062-01",
+    "customer_ref_id": "CUST-000062",
+    "legal_name": "Synthetic Harbour Brightwater GmbH",
+    "status": "VERIFIED",
+    "iban": "IE37SYNB90000210000062",
+    "account_number": null,
+    "address": {
+      "line1": "49 Example Street",
+      "city": "Testville",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000063-01",
+    "customer_ref_id": "CUST-000063",
+    "legal_name": "Synthetic Harbour Summit Trading",
+    "status": "VERIFIED",
+    "iban": "IE10SYNB90000210000063",
+    "account_number": null,
+    "address": {
+      "line1": "40 Example Street",
+      "city": "Mocktown",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000064-01",
+    "customer_ref_id": "CUST-000064",
+    "legal_name": "Synthetic Alder Summit Trading",
+    "status": "VERIFIED",
+    "iban": "GB29SYNB60161510000064",
+    "account_number": null,
+    "address": {
+      "line1": "36 Example Street",
+      "city": "Testville",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000065-01",
+    "customer_ref_id": "CUST-000065",
+    "legal_name": "Synthetic Lumen Westfield Trading",
+    "status": "VERIFIED",
+    "iban": "NL71SYNB1000000065",
+    "account_number": null,
+    "address": {
+      "line1": "69 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000066-01",
+    "customer_ref_id": "CUST-000066",
+    "legal_name": "Synthetic Dune Brightwater GmbH",
+    "status": "VERIFIED",
+    "iban": "DE06999000010000100066",
+    "account_number": null,
+    "address": {
+      "line1": "34 Example Street",
+      "city": "Testville",
+      "postcode": "86099",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000067-01",
+    "customer_ref_id": "CUST-000067",
+    "legal_name": "Synthetic Nimbus Halcyon Holdings",
+    "status": "VERIFIED",
+    "iban": "DE76999000010000100067",
+    "account_number": null,
+    "address": {
+      "line1": "78 Example Street",
+      "city": "Testville",
+      "postcode": "67199",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000068-01",
+    "customer_ref_id": "CUST-000068",
+    "legal_name": "Synthetic Granite Brightwater Ltd",
+    "status": "VERIFIED",
+    "iban": "IE69SYNB90000210000068",
+    "account_number": null,
+    "address": {
+      "line1": "1 Example Street",
+      "city": "Mocktown",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000069-01",
+    "customer_ref_id": "CUST-000069",
+    "legal_name": "Synthetic Nimbus Northgate Holdings",
+    "status": "VERIFIED",
+    "iban": "NL60SYNB1000000069",
+    "account_number": null,
+    "address": {
+      "line1": "41 Example Street",
+      "city": "Testville",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000070-01",
+    "customer_ref_id": "CUST-000070",
+    "legal_name": "Synthetic Juniper Ironbridge Holdings",
+    "status": "VERIFIED",
+    "iban": "NL33SYNB1000000070",
+    "account_number": null,
+    "address": {
+      "line1": "90 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000071-01",
+    "customer_ref_id": "CUST-000071",
+    "legal_name": "Synthetic Granite Ironbridge Trading",
+    "status": "VERIFIED",
+    "iban": "GB34SYNB60161510000071",
+    "account_number": null,
+    "address": {
+      "line1": "96 Example Street",
+      "city": "Mocktown",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000072-01",
+    "customer_ref_id": "CUST-000072",
+    "legal_name": "Synthetic Maple Westfield Ltd",
+    "status": "VERIFIED",
+    "iban": "NL76SYNB1000000072",
+    "account_number": null,
+    "address": {
+      "line1": "37 Example Street",
+      "city": "Mocktown",
+      "postcode": "1011 AB",
+      "country": "NL"
+    }
+  },
+  {
+    "record_id": "CUST-000073-01",
+    "customer_ref_id": "CUST-000073",
+    "legal_name": "Synthetic Kestrel Silverline Trading",
+    "status": "VERIFIED",
+    "iban": "IE31SYNB90000210000073",
+    "account_number": null,
+    "address": {
+      "line1": "87 Example Street",
+      "city": "Mocktown",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000074-01",
+    "customer_ref_id": "CUST-000074",
+    "legal_name": "Synthetic Fjord Northgate Holdings",
+    "status": "VERIFIED",
+    "iban": "IE04SYNB90000210000074",
+    "account_number": null,
+    "address": {
+      "line1": "85 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  },
+  {
+    "record_id": "CUST-000075-01",
+    "customer_ref_id": "CUST-000075",
+    "legal_name": "Synthetic Harbour Brightwater GmbH",
+    "status": "VERIFIED",
+    "iban": "DE54999000010000100075",
+    "account_number": null,
+    "address": {
+      "line1": "19 Example Street",
+      "city": "Testville",
+      "postcode": "36100",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000076-01",
+    "customer_ref_id": "CUST-000076",
+    "legal_name": "Synthetic Harbour Silverline Partners",
+    "status": "VERIFIED",
+    "iban": "DE27999000010000100076",
+    "account_number": null,
+    "address": {
+      "line1": "59 Example Street",
+      "city": "Riverton",
+      "postcode": "19545",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000077-01",
+    "customer_ref_id": "CUST-000077",
+    "legal_name": "Synthetic Maple Silverline Trading",
+    "status": "VERIFIED",
+    "iban": "GB66SYNB60161510000077",
+    "account_number": null,
+    "address": {
+      "line1": "19 Example Street",
+      "city": "Testville",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000078-01",
+    "customer_ref_id": "CUST-000078",
+    "legal_name": "Synthetic Nimbus Summit GmbH",
+    "status": "VERIFIED",
+    "iban": "DE70999000010000100078",
+    "account_number": null,
+    "address": {
+      "line1": "60 Example Street",
+      "city": "Testville",
+      "postcode": "77889",
+      "country": "DE"
+    }
+  },
+  {
+    "record_id": "CUST-000079-01",
+    "customer_ref_id": "CUST-000079",
+    "legal_name": "Synthetic Dune Silverline GmbH",
+    "status": "VERIFIED",
+    "iban": "GB12SYNB60161510000079",
+    "account_number": null,
+    "address": {
+      "line1": "86 Example Street",
+      "city": "Port Synthetic",
+      "postcode": "M1 2AB",
+      "country": "GB"
+    }
+  },
+  {
+    "record_id": "CUST-000080-01",
+    "customer_ref_id": "CUST-000080",
+    "legal_name": "Synthetic Nimbus Westfield Trading",
+    "status": "UNVERIFIED",
+    "iban": "IE36SYNB90000210000080",
+    "account_number": null,
+    "address": {
+      "line1": "96 Example Street",
+      "city": "Riverton",
+      "postcode": "D02 XY45",
+      "country": "IE"
+    }
+  }
+]
