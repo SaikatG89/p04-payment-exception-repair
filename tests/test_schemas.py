@@ -373,6 +373,14 @@ def test_audit_rejects_full_account_number(audit_v) -> None:
     assert _errors(audit_v, event)
 
 
+@pytest.mark.parametrize("masked", ["***0130", "*****0130", "****013", "****01301"])
+def test_audit_masked_account_shows_exactly_four_characters(audit_v, masked) -> None:
+    """AC-14 says 'last four characters': exactly four visible, always four stars."""
+    event = _valid_audit()
+    event["masked_account"] = masked
+    assert _errors(audit_v, event)
+
+
 def test_audit_rejects_free_text_field(audit_v) -> None:
     event = _valid_audit()
     event["message"] = "Payee was Synthetic Creditor Delta"

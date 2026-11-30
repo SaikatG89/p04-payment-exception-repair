@@ -78,7 +78,11 @@ These principles are what the labels assume. They must hold in `config/repair_ru
 - **P-2. A rejection the data does not explain is refused.** A `BE04` case whose message already carries a complete address is `POST_VALIDATION_FAILED`.
 - **P-3. Only verified reference records are used.** Records with status other than `VERIFIED` are ignored. A lookup with zero verified matches is `REFERENCE_NOT_FOUND`. A lookup with more than one verified match is `AMBIGUOUS_REFERENCE_MATCH`.
 - **P-4. Any CONTENT change to a beneficiary field routes for approval**, whatever the amount (BRD §4).
-- **P-5. Precedence of unrepairable reasons** follows BRD §5 in order: `MALFORMED_PAYLOAD`, `UNSUPPORTED_REJECTION_CODE`, `UNSUPPORTED_CURRENCY`, `MISSING_DATA_IN_MESSAGE_AND_REFERENCE`, `REFERENCE_NOT_FOUND`, `AMBIGUOUS_REFERENCE_MATCH`, `POST_VALIDATION_FAILED`. The first condition that holds is the one recorded.
+- **P-5. Precedence of unrepairable reasons** follows the BRD §5 table order: `MALFORMED_PAYLOAD`, `UNSUPPORTED_REJECTION_CODE`, `UNSUPPORTED_CURRENCY`, `REFERENCE_NOT_FOUND`, `AMBIGUOUS_REFERENCE_MATCH`, `MISSING_DATA_IN_MESSAGE_AND_REFERENCE`, `POST_VALIDATION_FAILED`. The first condition that holds is the one recorded. `REFERENCE_NOT_FOUND` means no verified record exists for the lookup key; `MISSING_DATA_IN_MESSAGE_AND_REFERENCE` means a verified record exists but lacks the field.
+- **P-6. Complete address.** A postal address is complete when `line1`, `city`, `postcode` and `country` are all non-empty. Its canonical single-string form is `"{line1}, {city}, {postcode}, {country}"`. An address without a postcode is partial. A repair always writes the canonical form of a verified complete master address, never the partial message text.
+- **P-7. One rule per case, no fallback.** The rule is selected by the rejection code and its precondition. If that rule's repair fails post-validation, the case is `POST_VALIDATION_FAILED`. The engine never tries a second rule.
+- **P-8. Filling a null beneficiary field is a CONTENT change.** A field that is null in the message and receives a value is recorded as `CONTENT`, and so routes for approval under P-4.
+- **P-9. Lookup keys.** Customer-master lookups (BE04, BE01, and the AC01 rules) are keyed by `customer_ref_id`. RC01 bank lookups are keyed by clearing code within the country given by the first two characters of the normalised `creditor_iban`. If `creditor_iban` is null, the country is unknown and the case is `MISSING_DATA_IN_MESSAGE_AND_REFERENCE`.
 
 ### 3.2 Rule IDs used by the labelled set
 
@@ -91,7 +95,7 @@ Version `1.0.0` for each. Role 2 must use these IDs exactly. A change to the ID 
 | `RULE-AC01-ACCOUNT-FROM-MASTER` | AC01 with `creditor_iban` null | Replace `creditor_account` with the single verified account for the customer. | Pending (CONTENT on `creditor_account`) |
 | `RULE-BE04-ADDRESS-FROM-MASTER` | BE04 | Fill `creditor_address` from the single verified complete address for the customer. | Pending (CONTENT on `creditor_address`) |
 | `RULE-RC01-BIC-FROM-CLEARING` | RC01 | Set `creditor_bic` from the single verified bank with the clearing code in the country of the IBAN. Also covers a BIC that is valid after case-normalisation (NORMALISATION, straight-through). | Pending for CONTENT; straight-through for NORMALISATION |
-| `RULE-BE01-NAME-FROM-MASTER` | BE01 | Replace `creditor_name` with the verified holder name for the account. | Pending (CONTENT on `creditor_name`) |
+| `RULE-BE01-NAME-FROM-MASTER` | BE01 | Replace `creditor_name` with the verified legal name for `customer_ref_id` (P-9). Two verified records give `AMBIGUOUS_REFERENCE_MATCH`. | Pending (CONTENT on `creditor_name`) |
 
 Notes:
 
@@ -153,9 +157,13 @@ For `c ∈ R`, the repair **matches** when all of the following hold:
 | M-11 | `idempotency_key_stability` | `|{c ∈ R : recomputed key equals stored key, and changing one repaired field changes the key}| / |R|` | `|R|` | = 100.0% |
 | M-12 | `contract_conformance` | `|{c ∈ C : A(c) validates against repair_proposal.schema.json}| / N` | `N` | = 100.0% |
 | M-13 | `audit_conformance` | `|{e ∈ E : e validates against audit_event.schema.json}| / |E|`, where `E` is every audit event emitted during the run | `|E|` | = 100.0% |
-| M-14 | `log_pii_scan` | Number of matches of raw IBAN, full account and full-name patterns in `logs/` after the run | — | = 0 |
+| M-14 | `log_pii_scan` | Number of occurrences in `logs/**` of: (a) any IBAN in the run's inputs, compared case-insensitively with spaces removed; (b) any account number in the run's inputs; (c) any `creditor_name` or `debtor` value of at least three characters, compared case-sensitively | — | = 0 |
+
+Over-escalation (PENDING where the label is straight-through) is **not** a wrong repair. It is counted only by M-6. A wrong repair (M-3) is an incorrect proposal, or a straight-through proposal where approval is required.
 
 Definitions used above:
+
+- **Tampered retry** (M-9): for each case in `F`, one further submission with the same idempotency key whose `repaired_payload` differs in at least one field (the harness changes `creditor_name`). `CONFLICT` means the call is refused with HTTP 409 (`IdempotencyConflictError`) and adds no ledger row.
 
 - `key(c)` is the idempotency key the orchestrator computed for `c`.
 - `ledger_rows(k)` is the number of rows in `data/submitted_ledger.db` with `idempotency_key = k`, after the harness has run `1 + force_retry_count` submissions for `c`.
@@ -179,6 +187,7 @@ Every metric must have a denominator of at least one. If it does not, the metric
 | M-6 | `|D| ≥ 1` |
 | M-8 | `|{c ∈ F : ledger_rows ≥ 1}| ≥ 1` |
 | M-9 | `|F| ≥ 1` |
+| M-13 | `|E| ≥ 1` (at least one audit event was emitted) |
 | M-10, M-11 | `|R| ≥ 1` |
 
 ### 4.6 Engine errors
@@ -192,16 +201,18 @@ The baseline is the unvalidated automation that the project improves on. It is i
 
 For each case, the naive runner applies the first matching behaviour below and then computes the same metrics:
 
-1. It classifies by the rejection code prefix only. It does not validate the payload.
+1. It classifies by the `rejection_code` field alone (`AC01`, `BE04`, `RC01`, `BE01`, or other). It does not validate the payload.
 2. It **never** emits `UNREPAIRABLE`. It always emits `REPAIR_PROPOSED`.
 3. It **never** routes for approval. Its routing is always `STRAIGHT_THROUGH_READY`.
 4. Its repair for each code:
-   - `AC01`: strip spaces and upper-case `creditor_iban`. No Mod-97 check. If `creditor_iban` is null, it takes the first customer-master account row for the customer.
-   - `BE04`: take the first customer-master address row for the customer, whatever its status or completeness.
-   - `RC01`: take the first bank-directory row with the clearing code, whatever the country or count of matches.
-   - `BE01`: take the first customer-master name row for the customer.
+   "First row" means the first row in file order of the named reference file. File order is fixed by the generator, so the baseline is reproducible.
+   - `AC01`: strip spaces and upper-case `creditor_iban`. No Mod-97 check. If `creditor_iban` is null, it takes `account_number` from the first row in `data/ref_customers.json` for the customer ID, whatever its status.
+   - `BE04`: take `address` from the first row in `data/ref_customers.json` for the customer ID, whatever its status or completeness. Write it in canonical form (P-6).
+   - `RC01`: take `bic` from the first row in `data/ref_banks.json` with the clearing code, whatever its status, country or count of matches.
+   - `BE01`: take `legal_name` from the first row in `data/ref_customers.json` for the customer ID, whatever its status.
    - Any other code: leave all fields unchanged and emit `REPAIR_PROPOSED` with `rule_id = null`.
-5. It does not check thresholds or idempotency. Every forced retry is submitted again, so `ledger_rows(key)` equals `1 + force_retry_count`.
+5. It does not check thresholds. It has no idempotency key of its own. Its key for a case is `sha256` of the canonical JSON of `{payment_id, repaired_payload}` (the same canonical form as the solution design §6), so an identical repair always maps to the same key. Every submission attempt, including each forced retry, inserts one ledger row. Therefore `ledger_rows(key)` equals `1 + force_retry_count`.
+6. M-8 is computed with the baseline's key. M-9 and M-12 do not apply to the baseline: it has no conflict check, and its output is not schema-validated. Its M-12 value is reported as "not applicable", and gates B-1 to B-5 never use it.
 
 The naive baseline's wrong-repair rate is expected to be above 0.0%. That expectation is itself a gate (§4.8).
 
@@ -280,6 +291,8 @@ A case may carry several tags, so the minimums overlap. The counts are minimums.
 | 1 | One or more metric or baseline gates fail |
 | 2 | Dataset invalid (D-1 to D-6 fail, or the file cannot be parsed) |
 | 3 | Engine error: at least one case returned `ERROR` (§4.6) |
+
+When more than one condition holds, the highest code applies: 3 over 2 over 1 over 0.
 
 CI treats any non-zero code as a failed required check.
 
