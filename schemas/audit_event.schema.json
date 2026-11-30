@@ -85,7 +85,7 @@
     },
     "masked_account": {
       "type": ["string", "null"],
-      "pattern": "^\\*{4}[A-Za-z0-9]{1,4}$",
+      "pattern": "^\\*{4}[A-Za-z0-9]{4}$",
       "description": "Masked to the last four characters. The full value must never be written."
     },
     "detail_code": {
