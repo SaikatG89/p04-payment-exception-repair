@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://p04.example.com/schemas/audit_event/1.0.0",
+  "title": "AuditEvent",
+  "description": "Immutable audit record for an engine decision, an MCP tool call, or a human approval or rejection. The contract is PII-safe by construction: there is no free-text field. Explanations are machine codes (detail_code), and account identifiers can only appear masked to their last four characters (AC-14).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "event_id",
+    "occurred_at",
+    "event_type",
+    "actor",
+    "payment_id",
+    "tool_name",
+    "required_scope",
+    "outcome",
+    "rule_id",
+    "config_hash",
+    "idempotency_key",
+    "approval_record_id",
+    "masked_account",
+    "detail_code"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "UUID version 1 to 8."
+    },
+    "occurred_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$",
+      "description": "UTC timestamp, RFC 3339."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": ["ENGINE_DECISION", "MCP_TOOL_CALL", "HUMAN_APPROVAL", "HUMAN_REJECTION", "RETRY_REPLAY"]
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor_type", "actor_id"],
+      "properties": {
+        "actor_type": { "type": "string", "enum": ["SYSTEM", "MCP_CLIENT", "HUMAN"] },
+        "actor_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+          "description": "Pseudonymous identifier. Never a person's name."
+        }
+      }
+    },
+    "payment_id": {
+      "type": "string",
+      "pattern": "^PAY-[0-9]{8}$"
+    },
+    "tool_name": {
+      "type": ["string", "null"],
+      "enum": ["lookup_reference_data", "queue_second_person_approval", "submit_repaired_payment", null]
+    },
+    "required_scope": {
+      "type": ["string", "null"],
+      "enum": ["payments:read", "payments:queue_approval", "payments:submit", null]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["ALLOWED", "DENIED", "SUCCESS", "FAILURE", "CONFLICT", "REPLAYED", "REJECTED"]
+    },
+    "rule_id": {
+      "type": ["string", "null"],
+      "pattern": "^RULE-[A-Z0-9]+(-[A-Z0-9]+)*$"
+    },
+    "config_hash": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "idempotency_key": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "approval_record_id": {
+      "type": ["string", "null"],
+      "pattern": "^APR-[0-9A-F]{12}$"
+    },
+    "masked_account": {
+      "type": ["string", "null"],
+      "pattern": "^\\*{4}[A-Za-z0-9]{1,4}$",
+      "description": "Masked to the last four characters. The full value must never be written."
+    },
+    "detail_code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_]{1,64}$",
+      "description": "Machine code explaining the outcome, for example AMOUNT_ABOVE_THRESHOLD or SELF_APPROVAL_DENIED."
+    }
+  },
+  "examples": [
+    {
+      "contract_version": "1.0.0",
+      "event_id": "3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c",
+      "occurred_at": "2026-03-02T09:15:00.000Z",
+      "event_type": "ENGINE_DECISION",
+      "actor": { "actor_type": "SYSTEM", "actor_id": "engine-v1" },
+      "payment_id": "PAY-00000001",
+      "tool_name": null,
+      "required_scope": null,
+      "outcome": "SUCCESS",
+      "rule_id": "RULE-AC01-IBAN-NORMALISE",
+      "config_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "idempotency_key": null,
+      "approval_record_id": null,
+      "masked_account": "****0130",
+      "detail_code": "PENDING_SECOND_PERSON_APPROVAL"
+    }
+  ]
+}
