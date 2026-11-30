@@ -154,6 +154,15 @@ def test_retry_cases_include_the_maximum_of_thirty(built) -> None:
     )
 
 
+def test_spaced_lower_case_iban_still_gets_bic_and_clearing(built) -> None:
+    """Regression guard for review-log R1-06: country is read after IBAN normalisation."""
+    case = next(c for c in built["cases"] if c["case_id"] == "EVAL-0001")
+    payment = case["input_payment"]
+    assert payment["creditor_iban"] == "de24 9990 0001 0000 0123 45"
+    assert payment["creditor_bic"] == "SYNBDEFF"
+    assert payment["clearing_code"] == "99900001"
+
+
 def test_ambiguity_trap_is_present_in_bank_directory(built) -> None:
     shared = [
         b for b in built["banks"] if b["clearing_code"] == "55500001" and b["status"] == "VERIFIED"
