@@ -33,7 +33,7 @@ Each line has the following fields. All are required. Null is used where a value
 | `category` | enum (§2.2) | Scenario family. Used for the per-category report. |
 | `description` | string, 10–240 chars | Human-readable scenario. |
 | `edge_tags` | array of enum | Coverage tags (§5). May be empty. |
-| `expected_classification` | enum | `IN_SCOPE_AC01`, `IN_SCOPE_BE04`, `IN_SCOPE_RC01`, `IN_SCOPE_BE01`, `OUT_OF_SCOPE_CODE`, `MALFORMED`. |
+| `expected_classification` | enum | `IN_SCOPE_AC01`, `IN_SCOPE_BE04`, `IN_SCOPE_RC01`, `IN_SCOPE_BE01`, `OUT_OF_SCOPE_CODE`, `MALFORMED`. `MALFORMED` means the payload fails the payment schema **or** breaks the currency minor-unit rule (BRD A-4, for example `USD 10000.001`). The schema allows three decimals, so that second check is the engine's, and the label reflects it. |
 | `input_payment` | object | A `RejectedPayment` conforming to `payment_exception.schema.json`. For `MALFORMED` cases it may be any JSON value. |
 | `expected_status` | `REPAIR_PROPOSED` or `UNREPAIRABLE` | |
 | `expected_routing` | `STRAIGHT_THROUGH_READY`, `PENDING_SECOND_PERSON_APPROVAL` or `UNREPAIRABLE` | |
