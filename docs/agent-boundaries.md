@@ -8,32 +8,40 @@ which mechanism enforces it. Where a rule says "documented only", it relies on h
 | Capability | Allowed? | Enforced by |
 |---|---|---|
 | Read and edit source, tests, docs and config inside this repo | Yes | — |
-| Read or edit `.env` and its variants (`.env.local`, `.env.prod`…), `.envrc`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `secrets/**`. `.env.example` is allowed. | **No** | `Read(...)` and `Edit(...)` deny rules in `.claude/settings.json` (`Edit` also covers Write, MultiEdit and NotebookEdit), plus the `secret_guard.py` PreToolUse hook (which also checks Grep globs) |
-| Write credential-like strings or real-looking email addresses (PII) | **No** | `secret_guard.py` (PreToolUse), `.githooks/pre-commit`, CI secret scan (Task 4.1) |
-| Destructive commands: `rm -rf`, `Remove-Item -Recurse`, `git reset --hard`, `git clean`, force-push (including `+refspec`), pushing to `main` | **No** | `Bash(...)` **and** `PowerShell(...)` deny rules, plus `secret_guard.py` for both shell tools |
+| Read or edit `.env` and its variants, `.envrc`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `secrets/**`, `.npmrc`, `.pypirc`. `.env.example` is allowed. | **No** | `Read(...)` and `Edit(...)` deny rules (`Edit` also covers Write, MultiEdit and NotebookEdit) and the `secret_guard.py` PreToolUse hook (which also checks Grep globs) |
+| Read local credential stores outside the repo: `~/.ssh`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.gnupg`, `~/.git-credentials`, `~/.netrc`, the GitHub CLI's `hosts.yml` | **No** | `Read(~/...)` deny rules and `secret_guard.py` |
+| Print secrets into the session: `gh auth token`, `--show-token`, `git credential`, `printenv`, bare `env`/`set`, `Get-ChildItem env:`, echoing a `*TOKEN*`/`*SECRET*`/`*PASSWORD*` variable | **No** | Deny rules and `secret_guard.py` |
+| Put a credential in a file or a command line: known token formats, `KEY = "<random>"`, unquoted `KEY=<random>` in config files, `Bearer <random>`; or a real-looking email (PII) in a file | **No** | `secret_guard.py` (PreToolUse), `.githooks/pre-commit`, CI secret scan (Task 4.1) |
+| Destructive commands: `rm -rf`, `Remove-Item -Recurse`, `del /s`, `git reset --hard`, `git clean`, force-push (including `+refspec`), pushing to `main` | **No** | `Bash(...)` **and** `PowerShell(...)` deny rules, and `secret_guard.py` for both shell tools |
+| Discard uncommitted work: `git checkout -- .`, `git restore` (except `--staged`), `git switch --discard-changes`, `git stash drop/clear`, `git branch -D` | **No** | `secret_guard.py` and deny rules |
 | Bypass or reconfigure git hooks (`--no-verify`, `core.hooksPath`) | **No** | Deny rules and `secret_guard.py` |
-| Merge PRs, edit repo settings or secrets, call `gh api` with write methods, change branch protection | **No** | Deny rules, `secret_guard.py` and GitHub branch protection |
+| Merge PRs; edit repo settings, secrets or variables; disable workflows; write through `gh api` (`-X PUT/POST/PATCH/DELETE`, or implicit POST via `-f`/`-F`/`--input`, or GraphQL mutations) | **No** | Deny rules, `secret_guard.py` and GitHub branch protection |
 | Deploy anywhere except the local non-prod Docker stack (`docker push`, `kubectl`, `terraform apply`, prod flags) | **No** | Deny rules and `secret_guard.py` |
-| Change `config/approval_thresholds.yaml`, `schemas/`, CI gate thresholds or `.claude/settings.json` | Only when a human asks, in a PR flagged for approval | `CLAUDE.md` rule and PR review (documented only) |
-| Leave lint or config errors in edited files | **No**; the agent is told to fix them | `post_edit_check.py` PostToolUse hook (ruff, YAML and config validation) |
-| Start a task whose inputs aren't merged to `main` | **No**; stop and tell the human | `CLAUDE.md` rule and the `task-workflow` skill (documented only) |
+| Edit its own guardrails and the safety-critical contracts: `.claude/**`, `.githooks/**`, `CLAUDE.md`, `.github/workflows/**`, `config/approval_thresholds.yaml`, `schemas/**` | **Only with a human's approval each time** | `ask` rules: Claude Code prompts the human before every such edit |
+| Run with permission checks switched off (`--dangerously-skip-permissions`) | **No** | `disableBypassPermissionsMode: "disable"` |
+| Leave lint, YAML, config or JSON Schema errors in edited files | **No**; the agent is told to fix them | `post_edit_check.py` PostToolUse hook |
+| Start a task whose inputs aren't merged to `main` | **No**; stop and tell the human | `scripts/check_task_deps.py`, the `task-workflow` skill and `CLAUDE.md` |
 | Commit to a feature branch and open a PR | Yes | — |
 
-The deny rules and hooks are layered on purpose. Claude Code enforces deny rules itself, so they
-hold even if a hook fails. The hooks catch variants a prefix rule can't, such as reordered flags,
-chained commands, PowerShell aliases and file contents. Neither is a sandbox: a deliberately
-obfuscated command could get past the pattern checks, which is why the CI scans and human
-review remain mandatory.
+The deny rules and hooks are layered on purpose. Claude Code enforces deny and ask rules itself,
+so they hold even if a hook fails. The hooks catch variants a prefix rule can't: reordered flags,
+chained commands, PowerShell aliases and file contents. Neither layer is a sandbox. A deliberately
+obfuscated command (for example `Get-ChildItem -Recurse | Remove-Item`, or a script that does the
+dangerous thing internally) could still get through, which is why the CI scans and human review
+remain mandatory.
 
 ### How the hooks run, and how they can fail
 - Claude Code runs the hooks through **Git Bash** (`"shell": "bash"` is pinned in
   `settings.json`), using `python` from that shell's PATH. Git for Windows is required.
 - A hook that exits with code **2** blocks the call. Claude Code treats **any other non-zero exit**
-  (for example 127, "python not found") as a non-blocking error and lets the call through. In
-  other words, a broken hook **fails open**. `python scripts/verify_agent_guardrails.py` runs the
-  hook commands exactly as configured to catch this, so run it on every machine.
+  (for example 127, "python not found") as a non-blocking error and lets the call through, so a
+  hook that can't start **fails open**. `python scripts/verify_agent_guardrails.py` runs the hook
+  commands exactly as configured to catch this, so run it on every machine.
+- If `secret_guard.py` itself hits an unexpected error or malformed input, it **blocks** (fails
+  closed) and reports the error.
 - Project settings, including the hooks, load only when Claude Code is **started from the repo
-  folder**. A session started in a parent folder has none of these guardrails.
+  folder**. A session started in a parent folder has none of these guardrails. After the first
+  launch, check `/permissions` (the deny and ask rules should be listed) and `/hooks`.
 
 ### Public repo: treat hook changes as code you execute
 This repo is public, and project hooks run repo code on your machine whenever Claude Code opens
@@ -69,7 +77,7 @@ outside fork.
 ```bash
 python -m venv .venv && source .venv/Scripts/activate   # macOS/Linux: .venv/bin/activate
 pip install -e ".[dev]"
-git config core.hooksPath .githooks        # enable the pre-commit secret, PII and lint hook
+git config core.hooksPath .githooks        # enable the pre-commit secret, PII, lint and schema hook
 python scripts/verify_agent_guardrails.py  # expect "0 failed"
 ```
 Then always start Claude Code from the repo folder.

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Prove the agent guardrails work end to end.
 
-1. settings.json: the required Read/Edit/Bash/PowerShell deny rules exist; there are no no-op
-   Write(...) rules; every Read-denied path is also Edit-denied; the hooks are pinned to Git Bash
-   and cover both shell tools.
-2. Hook logic: block/allow cases for secret paths, credentials, PII and dangerous commands.
-3. Configured hook commands: each one runs exactly as Claude Code would run it (Git Bash,
+1. settings.json: the required deny and ask rules exist; there are no no-op Write(...) rules;
+   every Read-denied path is also Edit-denied; bypass mode is disabled; the hooks are pinned to
+   Git Bash and cover both shell tools.
+2. Hook logic: block/allow cases for secret paths, credential stores, credentials, PII,
+   dangerous commands and normal developer commands (false-positive guard). Runs in-process.
+3. Hook processes: raw UTF-8 input like Claude Code sends; malformed input fails closed.
+4. Configured hook commands: each one runs exactly as Claude Code would run it (Git Bash,
    CLAUDE_PROJECT_DIR set). A hook that cannot start makes Claude Code FAIL OPEN, so this catches
    a missing `python` on PATH or a broken path.
-4. The post-edit hook flags a ruff violation.
+5. The post-edit hook flags a ruff violation and an invalid JSON Schema.
 
 Usage:  python scripts/verify_agent_guardrails.py    (exit 0 = no FAIL; a SKIP is reported)
 
@@ -18,6 +20,7 @@ secret/PII scanner itself.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -36,6 +39,9 @@ REQUIRED_DENY = [
     "Read(**/*.pem)",
     "Read(**/*.key)",
     "Read(**/secrets/**)",
+    "Read(~/.ssh/**)",
+    "Read(~/.git-credentials)",
+    "Read(~/.config/gh/**)",
     "Edit(**/.env)",
     "Edit(**/*.pem)",
     "Edit(**/*.key)",
@@ -44,9 +50,18 @@ REQUIRED_DENY = [
     "Bash(git push --force:*)",
     "Bash(git commit --no-verify:*)",
     "Bash(gh pr merge:*)",
+    "Bash(gh auth token:*)",
     "PowerShell(Remove-Item *-Recurse*)",
     "PowerShell(git push --force*)",
     "PowerShell(gh pr merge*)",
+]
+REQUIRED_ASK = [
+    "Edit(./.claude/**)",
+    "Edit(./.githooks/**)",
+    "Edit(./CLAUDE.md)",
+    "Edit(./.github/workflows/**)",
+    "Edit(./config/approval_thresholds.yaml)",
+    "Edit(./schemas/**)",
 ]
 REQUIRED_PRE_TOOLS = {"Read", "Edit", "Write", "Grep", "Bash", "PowerShell"}
 
@@ -55,6 +70,7 @@ FAKE_GH = "ghp" + "_" + "a1B2" * 9
 FAKE_PEM = "-----BEGIN " + "RSA PRIVATE KEY-----"
 FAKE_ASSIGN = 'api_key = "' + "zq81" * 5 + '"'
 FAKE_EMAIL = "jane.doe" + "@" + "gmail.com"
+RANDOM_VALUE = "Xk9" + "pQ2v" + "Lm7R" + "tZ4w" + "B8nC" + "1dF6"  # looks like a generated token
 
 
 def ev(tool: str, **tool_input: str) -> dict:
@@ -63,7 +79,7 @@ def ev(tool: str, **tool_input: str) -> dict:
 
 # (description, hook event, expected exit code: 2 = blocked, 0 = allowed)
 GUARD_CASES: list[tuple[str, dict, int]] = [
-    # Secret paths
+    # Secret paths inside the repo
     ("deny Read .env", ev("Read", file_path=".env"), 2),
     ("deny Read nested .env.local", ev("Read", file_path="src/.env.local"), 2),
     ("deny Read .envrc", ev("Read", file_path=".envrc"), 2),
@@ -73,22 +89,61 @@ GUARD_CASES: list[tuple[str, dict, int]] = [
     ("deny Grep glob .env*", ev("Grep", pattern="TOKEN", glob=".env*"), 2),
     ("allow Read .env.example", ev("Read", file_path=".env.example"), 0),
     ("allow Read source file", ev("Read", file_path="src/engine/router.py"), 0),
+    ("allow Read secrets_provider.py", ev("Read", file_path="src/security/secrets_provider.py"), 0),
     ("allow Grep *.py", ev("Grep", pattern="def ", glob="**/*.py"), 0),
-    # Credentials
+    # Credential stores outside the repo
+    ("deny Read ~/.git-credentials", ev("Read", file_path="C:/Users/x/.git-credentials"), 2),
+    ("deny Read ~/.ssh/config", ev("Read", file_path="/home/x/.ssh/config"), 2),
+    ("deny Read ~/.aws/credentials", ev("Read", file_path="C:/Users/x/.aws/credentials"), 2),
+    ("deny Read ~/.netrc", ev("Read", file_path="/home/x/.netrc"), 2),
+    ("deny Read gh hosts.yml", ev("Read", file_path="/home/x/.config/gh/hosts.yml"), 2),
+    (
+        "deny Read GitHub CLI hosts.yml (Windows)",
+        ev("Read", file_path="C:/Users/x/AppData/Roaming/GitHub CLI/hosts.yml"),
+        2,
+    ),
+    ("allow Read other hosts.yml", ev("Read", file_path="/home/x/.config/other/hosts.yml"), 0),
+    # Credentials in content
     ("deny Write AWS key", ev("Write", file_path="src/a.py", content=FAKE_AWS), 2),
     ("deny Edit GitHub token", ev("Edit", file_path="src/a.py", new_string=FAKE_GH), 2),
     ("deny Write private key", ev("Write", file_path="docs/a.md", content=FAKE_PEM), 2),
     ("deny hardcoded credential", ev("Write", file_path="src/a.py", content=FAKE_ASSIGN), 2),
+    (
+        "deny prefixed key in code",
+        ev("Write", file_path="src/a.py", content=f'MCP_SUBMIT_TOKEN = "{RANDOM_VALUE}"'),
+        2,
+    ),
+    (
+        "deny unquoted token in .env.example",
+        ev("Write", file_path=".env.example", content=f"MCP_SUBMIT_TOKEN={RANDOM_VALUE}"),
+        2,
+    ),
+    (
+        "deny unquoted YAML password",
+        ev("Write", file_path="docker-compose.yml", content=f"  DB_PASSWORD: {RANDOM_VALUE}"),
+        2,
+    ),
     (
         "allow env-var credential",
         ev("Write", file_path="src/a.py", content='token = os.environ["MCP_SUBMIT_TOKEN"]'),
         0,
     ),
     (
-        "allow placeholder in example",
-        ev("Write", file_path=".env.example", content='API_KEY="changeme"'),
+        "allow .env.example placeholders",
+        ev("Write", file_path=".env.example", content="MCP_SUBMIT_TOKEN=replace-me\nREAD_TOKEN="),
         0,
     ),
+    (
+        "allow YAML secret name",
+        ev("Write", file_path="docker-compose.yml", content="secret_name: mcp-submit-token-v2"),
+        0,
+    ),
+    (
+        "allow header-name constant",
+        ev("Write", file_path="src/a.py", content='TOKEN_HEADER = "X-Idempotency-Key-Header"'),
+        0,
+    ),
+    ("allow Bearer placeholder", ev("Write", file_path="a.md", content="Bearer <token>"), 0),
     # PII
     ("deny real-looking email", ev("Write", file_path="data/x.json", content=FAKE_EMAIL), 2),
     (
@@ -106,29 +161,68 @@ GUARD_CASES: list[tuple[str, dict, int]] = [
         ev("Write", file_path="ui/vendor/lib.min.js", content=FAKE_EMAIL),
         0,
     ),
-    # Bash
+    # Bash: secrets
     ("deny cat .env", ev("Bash", command="cat .env"), 2),
     ("allow cat .env.example", ev("Bash", command="cat .env.example"), 0),
+    ("deny gh auth token", ev("Bash", command="gh auth token"), 2),
+    ("deny gh auth status --show-token", ev("Bash", command="gh auth status --show-token"), 2),
+    ("allow gh auth status", ev("Bash", command="gh auth status"), 0),
+    ("deny printenv", ev("Bash", command="printenv"), 2),
+    ("deny env | grep", ev("Bash", command="env | grep TOKEN"), 2),
+    ("deny echo $..._TOKEN", ev("Bash", command="echo $MCP_SUBMIT_TOKEN"), 2),
+    ("allow env VAR=x cmd", ev("Bash", command="env APP_ENV=test python -m pytest"), 0),
+    ("allow echo $PATH", ev("Bash", command="echo $PATH"), 0),
+    (
+        "deny credential in command",
+        ev("Bash", command=f'curl -H "Authorization: Bearer {RANDOM_VALUE}" https://x.test'),
+        2,
+    ),
+    # Bash: destructive or work-discarding
     ("allow venv activate", ev("Bash", command="source .venv/Scripts/activate"), 0),
     ("deny rm -rf", ev("Bash", command="rm -rf src"), 2),
     ("deny chained rm -rf", ev("Bash", command="cd src && rm -rf engine"), 2),
+    ("deny cmd del /s", ev("Bash", command="cmd //c del /s /q src"), 2),
     ("deny git reset --hard", ev("Bash", command="git reset --hard HEAD~1"), 2),
     ("deny git clean", ev("Bash", command="git clean -fdx"), 2),
+    ("deny git checkout -- .", ev("Bash", command="git checkout -- ."), 2),
+    ("deny git restore .", ev("Bash", command="git restore ."), 2),
+    ("deny git stash drop", ev("Bash", command="git stash drop"), 2),
+    ("deny git branch -D", ev("Bash", command="git branch -D old"), 2),
+    ("allow git branch -d", ev("Bash", command="git branch -d merged-branch"), 0),
+    ("allow git checkout -b", ev("Bash", command="git checkout -b r2/task-2.2-config"), 0),
+    ("allow git restore --staged", ev("Bash", command="git restore --staged src/a.py"), 0),
+    ("allow git stash && pop", ev("Bash", command="git stash && git stash pop"), 0),
+    ("allow set -euo pipefail", ev("Bash", command="set -euo pipefail && pytest -q"), 0),
+    # Bash: pushes, hooks, GitHub administration
     ("deny force push", ev("Bash", command="git push --force origin r2/x"), 2),
     ("deny +refspec force push", ev("Bash", command="git push origin +r2/x"), 2),
     ("deny push to main", ev("Bash", command="git push origin main"), 2),
     ("deny push HEAD:main", ev("Bash", command="git push origin HEAD:main"), 2),
     ("allow branch named *main*", ev("Bash", command="git push -u origin fix/main-menu"), 0),
+    ("allow feature push", ev("Bash", command="git push -u origin r2/task-2.1-standards"), 0),
     ("deny --no-verify", ev("Bash", command="git commit --no-verify -m x"), 2),
     ("deny hooksPath change", ev("Bash", command="git config core.hooksPath /dev/null"), 2),
     ("deny gh pr merge", ev("Bash", command="gh pr merge 1 --squash"), 2),
+    ("deny gh workflow disable", ev("Bash", command="gh workflow disable ci.yml"), 2),
     (
         "deny gh api protection PUT",
         ev("Bash", command="gh api -X PUT repos/o/r/branches/main/protection"),
         2,
     ),
+    ("deny gh api -f (implicit POST)", ev("Bash", command="gh api repos/o/r/hooks -f name=web"), 2),
+    ("deny gh api --input", ev("Bash", command="gh api repos/o/r/keys --input key.json"), 2),
+    (
+        "deny gh api graphql mutation",
+        ev("Bash", command="gh api graphql -f query='mutation { x }'"),
+        2,
+    ),
+    (
+        "allow gh api graphql query",
+        ev("Bash", command="gh api graphql -f query='query { viewer { login } }'"),
+        0,
+    ),
+    ("allow gh api GET", ev("Bash", command="gh api repos/o/r/pulls -q '.[].title'"), 0),
     ("allow gh pr create", ev("Bash", command="gh pr create --fill"), 0),
-    ("allow feature push", ev("Bash", command="git push -u origin r2/task-2.1-standards"), 0),
     ("allow pytest", ev("Bash", command="pytest -q"), 0),
     # PowerShell (separate tool on Windows; Bash rules do not cover it)
     (
@@ -139,23 +233,39 @@ GUARD_CASES: list[tuple[str, dict, int]] = [
     ("deny PS rm -r alias", ev("PowerShell", command="rm -r -fo .\\src"), 2),
     ("deny PS Get-Content .env", ev("PowerShell", command="Get-Content .env"), 2),
     ("deny PS Get-Content .\\.env", ev("PowerShell", command="Get-Content .\\.env"), 2),
+    ("deny PS Get-ChildItem env:", ev("PowerShell", command="Get-ChildItem env:"), 2),
+    ("deny PS $env:..._TOKEN", ev("PowerShell", command="Write-Output $env:MCP_SUBMIT_TOKEN"), 2),
     ("deny PS force push", ev("PowerShell", command="git push -f origin r2/x"), 2),
     ("allow PS read .env.example", ev("PowerShell", command="Get-Content .env.example"), 0),
     ("allow PS Get-ChildItem -Recurse", ev("PowerShell", command="Get-ChildItem src -Recurse"), 0),
+    ("allow PS $env:PATH", ev("PowerShell", command="Write-Output $env:PATH"), 0),
+    ("allow PS Set-Location", ev("PowerShell", command="Set-Location src"), 0),
 ]
 
 
-def run_hook(script: Path, event: dict) -> tuple[int, str]:
-    """Run a hook script directly with this interpreter."""
+def load_guard() -> object:
+    spec = importlib.util.spec_from_file_location("secret_guard", GUARD)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def guard_code(guard: object, event: dict) -> tuple[int, str]:
+    reason = guard.check_tool_call(event)
+    return (2, reason) if reason else (0, "")
+
+
+def run_hook(script: Path, payload: bytes) -> tuple[int, str]:
+    """Run a hook script as a process, feeding raw bytes on stdin like Claude Code does."""
     proc = subprocess.run(
-        [sys.executable, str(script)],
-        input=json.dumps(event),
-        capture_output=True,
-        text=True,
-        cwd=ROOT,
-        check=False,
+        [sys.executable, str(script)], input=payload, capture_output=True, cwd=ROOT, check=False
     )
-    return proc.returncode, proc.stderr.strip()
+    return proc.returncode, proc.stderr.decode("utf-8", errors="replace").strip()
+
+
+def utf8(event: dict) -> bytes:
+    return json.dumps(event, ensure_ascii=False).encode("utf-8")
 
 
 def load_settings() -> dict:
@@ -165,11 +275,14 @@ def load_settings() -> dict:
 def check_settings() -> list[str]:
     failures: list[str] = []
     settings = load_settings()
-    deny = settings.get("permissions", {}).get("deny", [])
+    permissions = settings.get("permissions", {})
+    deny = permissions.get("deny", [])
+    ask = permissions.get("ask", [])
     failures += [f"missing deny rule {rule}" for rule in REQUIRED_DENY if rule not in deny]
+    failures += [f"missing ask rule {rule}" for rule in REQUIRED_ASK if rule not in ask]
     failures += [
         f"{rule} is a no-op: Write(...) rules never match in Claude Code; use Edit(...)"
-        for rule in deny
+        for rule in deny + ask
         if rule.startswith("Write(")
     ]
     read_paths = {r[len("Read(") : -1] for r in deny if r.startswith("Read(")}
@@ -177,11 +290,11 @@ def check_settings() -> list[str]:
     failures += [
         f"Read-denied path {p} is not also Edit-denied" for p in sorted(read_paths - edit_paths)
     ]
+    if permissions.get("disableBypassPermissionsMode") != "disable":
+        failures.append("bypassPermissions mode is not disabled")
 
     hooks = settings.get("hooks", {})
-    covered = {
-        t for block in hooks.get("PreToolUse", []) for t in block.get("matcher", "").split("|")
-    }
+    covered = {t for b in hooks.get("PreToolUse", []) for t in b.get("matcher", "").split("|")}
     failures += [
         f"PreToolUse hook does not cover {t}" for t in sorted(REQUIRED_PRE_TOOLS - covered)
     ]
@@ -192,11 +305,29 @@ def check_settings() -> list[str]:
                     failures.append(f"{event_name} hook is not pinned to Git Bash (shell: bash)")
     wired = json.dumps(hooks)
     failures += [
-        f"settings.json does not wire {n}"
-        for n in ("secret_guard.py", "post_edit_check.py")
-        if n not in wired
+        f"settings.json does not wire {name}"
+        for name in ("secret_guard.py", "post_edit_check.py")
+        if name not in wired
     ]
     return failures
+
+
+def check_hook_process() -> tuple[str, str]:
+    """Real process: raw UTF-8 input (emoji, accents) and fail-closed on malformed input."""
+    problems = []
+    emoji_doc = ev("Write", file_path="docs/a.md", content="Status \u274c failed \u2013 \u010d")
+    if run_hook(GUARD, utf8(emoji_doc))[0] != 0:
+        problems.append("non-ASCII content was wrongly blocked")
+    emoji_secret = ev("Write", file_path="docs/a.md", content="\u274c " + FAKE_ASSIGN)
+    if run_hook(GUARD, utf8(emoji_secret))[0] != 2:
+        problems.append("credential next to non-ASCII text was not blocked")
+    if run_hook(GUARD, b"{not json")[0] != 2:
+        problems.append("malformed input did not fail closed")
+    if run_hook(GUARD, b'{"tool_name": "Write", "tool_input": "oops"}')[0] != 2:
+        problems.append("unexpected input shape did not fail closed")
+    if problems:
+        return "FAIL", "hook process: " + "; ".join(problems)
+    return "PASS", "hook process handles raw UTF-8 input and fails closed on bad input"
 
 
 def find_git_bash() -> str | None:
@@ -228,14 +359,13 @@ def run_configured(bash: str, command: str, event: dict) -> tuple[int, str]:
     """Run a hook command string the way Claude Code does: through bash, project dir in env."""
     proc = subprocess.run(
         [bash, "-c", command],
-        input=json.dumps(event),
+        input=utf8(event),
         capture_output=True,
-        text=True,
         cwd=ROOT,
         env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)},
         check=False,
     )
-    return proc.returncode, proc.stderr.strip()
+    return proc.returncode, proc.stderr.decode("utf-8", errors="replace").strip()
 
 
 def check_configured_hooks() -> tuple[str, str]:
@@ -256,48 +386,63 @@ def check_configured_hooks() -> tuple[str, str]:
     return "PASS", f"configured hooks start and block correctly via {bash}"
 
 
-def hook_python() -> str:
+def venv_python() -> str | None:
+    """The interpreter the post-edit hook lints with: the repo's .venv, or nothing."""
     for candidate in (ROOT / ".venv" / "Scripts" / "python.exe", ROOT / ".venv" / "bin" / "python"):
         if candidate.exists():
             return str(candidate)
-    return sys.executable
+    return None
+
+
+def _post_edit(path: Path) -> tuple[int, str]:
+    event = ev("Write", file_path=str(path))
+    bash, commands = find_git_bash(), configured_commands("PostToolUse")
+    if bash and commands:
+        return run_configured(bash, commands[0], event)
+    return run_hook(POST, utf8(event))
 
 
 def check_post_edit() -> tuple[str, str]:
-    """The PostToolUse hook must flag a ruff violation (runs the configured command if possible)."""
-    ruff = subprocess.run(
-        [hook_python(), "-m", "ruff", "--version"], capture_output=True, check=False
+    """The PostToolUse hook must flag a ruff violation and an invalid JSON Schema."""
+    venv = venv_python()
+    if venv is None:
+        return "SKIP", "no .venv in the repo, so the post-edit hook cannot lint (create the venv)"
+    tools = subprocess.run(
+        [venv, "-c", "import ruff, jsonschema"], capture_output=True, check=False
     )
-    if ruff.returncode != 0:
-        return "SKIP", "ruff not installed in the venv (pip install -e '.[dev]')"
-    probe = ROOT / "tests" / f"_guardrail_probe_{os.getpid()}.py"
-    probe.write_text("import os\n", encoding="utf-8")  # unused import -> ruff F401
-    event = ev("Write", file_path=str(probe))
+    if tools.returncode != 0:
+        return "SKIP", "dev tools not installed in the venv (pip install -e '.[dev]')"
+    problems = []
+    probe_py = ROOT / "tests" / f"_guardrail_probe_{os.getpid()}.py"
+    probe_schema = ROOT / "schemas" / f"_guardrail_probe_{os.getpid()}.json"
+    probe_py.write_text("import os\n", encoding="utf-8")  # unused import -> ruff F401
+    probe_schema.write_text('{"type": "objekt"}', encoding="utf-8")  # invalid type name
     try:
-        bash = find_git_bash()
-        commands = configured_commands("PostToolUse")
-        if bash and commands:
-            code, err = run_configured(bash, commands[0], event)
-        else:
-            code, err = run_hook(POST, event)
+        code, err = _post_edit(probe_py)
+        if not (code == 2 and "F401" in err):
+            problems.append(f"ruff violation not flagged (exit {code}: {err[:120]!r})")
+        code, err = _post_edit(probe_schema)
+        if not (code == 2 and "Invalid JSON Schema" in err):
+            problems.append(f"invalid JSON Schema not flagged (exit {code}: {err[:120]!r})")
     finally:
-        probe.unlink(missing_ok=True)
-    if code == 2 and "F401" in err:
-        return "PASS", "post-edit hook flags ruff violations"
-    return "FAIL", f"post-edit hook did not flag a ruff violation (exit {code}: {err[:160]!r})"
+        probe_py.unlink(missing_ok=True)
+        probe_schema.unlink(missing_ok=True)
+    if problems:
+        return "FAIL", "post-edit hook: " + "; ".join(problems)
+    return "PASS", "post-edit hook flags ruff violations and invalid JSON Schemas"
 
 
 def main() -> int:
     results: list[tuple[str, str]] = []
     settings_failures = check_settings()
-    results.append(
-        ("FAIL" if settings_failures else "PASS", "settings.json deny rules and hook wiring")
-    )
+    results.append(("FAIL" if settings_failures else "PASS", "settings.json rules and hook wiring"))
     results += [("FAIL", f"  {f}") for f in settings_failures]
+    guard = load_guard()
     for desc, event, expected in GUARD_CASES:
-        code, err = run_hook(GUARD, event)
-        detail = f"{desc} (expected {expected}, got {code})" + (f": {err}" if err and code else "")
+        code, reason = guard_code(guard, event)
+        detail = f"{desc} (expected {expected}, got {code})" + (f": {reason}" if reason else "")
         results.append(("PASS" if code == expected else "FAIL", detail))
+    results.append(check_hook_process())
     results.append(check_configured_hooks())
     results.append(check_post_edit())
 

@@ -29,7 +29,8 @@ config/*.yaml -> src/config/loader (Pydantic, config_hash)     CI gate: scripts/
    `beneficiary_modified` is computed by diffing fields, never read from an input flag.
 5. **Idempotency key** = SHA-256 of canonical JSON `{payment_id, rule_id, rule_version,
    config_hash, repaired_payload}`, generated only in `src/engine/orchestrator.py`.
-   Nothing else regenerates or randomises it.
+   Nothing else regenerates or randomises it. Anything that must be reproducible (keys, hashes,
+   eval outputs, synthetic data) never uses `uuid4()`, unseeded `random` or the wall clock.
 6. **Synthetic data only.** No real names, IBANs, BICs, customer or client data.
 7. **No secrets or raw PII in code, logs, tests or this context.** Mask account identifiers to
    the last 4 characters in logs. Secrets come from `src/security/secrets_provider.py` and env vars.
@@ -48,6 +49,8 @@ config/*.yaml -> src/config/loader (Pydantic, config_hash)     CI gate: scripts/
   explaining why.
 - Tests in `tests/`, named `test_<module>.py`. Every bug fix gets a regression test.
 - Monetary amounts are `Decimal`, never `float`.
+- Value dates are `datetime.date`. Timestamps are timezone-aware UTC `datetime`, never naive.
+- Add a dependency only in `pyproject.toml` with a version range, and say why in the PR.
 
 ## Repository layout
 `src/config` loader · `src/engine` classify/repair/route/orchestrate · `src/eval` baseline
@@ -56,10 +59,9 @@ comparison · `src/mcp_gateway` idempotency + MCP · `src/api` FastAPI · `src/s
 `docs/` BRD, design, ADRs, evidence.
 
 ## Starting and finishing a task
-- **Start** with `/task-workflow start <id>`. It checks the task's inputs in
-  `docs/tasks/README.md` against `origin/main`. If any input isn't merged yet, **stop** and tell
-  the human which task and owner it waits on. Don't stub another role's deliverable unless the
-  human explicitly tells you to.
+- **Start** with `/task-workflow start <id>`, which runs `python scripts/check_task_deps.py <id>`.
+  If it exits 1 (an input isn't merged to `main`), **stop** and tell the human which task and
+  owner it waits on. Don't stub another role's deliverable unless the human explicitly says so.
 - **Finish** with `/task-workflow finish <id>`. It writes `docs/tasks/task-<id>-<slug>.md` (what
   was built, how teammates use it, evidence, next steps) and updates the tracker.
 
@@ -79,8 +81,9 @@ Never claim a command passed without running it. Never edit a test just to make 
 - Commit subject is imperative and at most 72 characters; the body says why.
 - Before opening a PR, run the `pr-safety-review` skill and fix what it flags.
 - Changing `config/*.yaml` means following the `add-repair-rule` skill.
-- Changing `schemas/`, `config/approval_thresholds.yaml`, CI gate thresholds or
-  `.claude/settings.json` needs explicit human approval in the PR. Don't change them unprompted.
+- Changing `schemas/`, `config/approval_thresholds.yaml`, CI workflows, `CLAUDE.md`,
+  `.claude/` or `.githooks/` needs explicit human approval. Claude Code asks for approval on each
+  such edit (`ask` rules); that's intended. Don't change these files unprompted.
 - Log any defect you or a reviewer caught in `docs/agent-review-log.md` in the same PR.
 
 ## Agent boundaries

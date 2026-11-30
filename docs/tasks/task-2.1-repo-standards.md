@@ -1,17 +1,21 @@
 # Task 2.1 — Repo Standards, Skills, Hooks & Agent Boundaries
 
-| Owner | Branch | PR | Status | Date |
-|---|---|---|---|---|
-| Role 2 | `r2/task-2.1-standards` | not opened yet | Ready for PR | 2026-11-30 |
+| Owner | Branch | PR | Date |
+|---|---|---|---|
+| Role 2 | `r2/task-2.1-standards` | not opened yet | 2026-11-30 |
 
 ## In short
 The repo now has the rules and guardrails every Claude Code session on the team works under:
 - `CLAUDE.md`: the project rules every agent reads on each run
 - deny rules and hooks that stop an agent from reading secrets, writing credentials or personal
   data, or running destructive commands, in both Bash and PowerShell
+- `ask` rules that make Claude Code get a human's approval before an agent edits its own
+  guardrails or the safety-critical config
 - three reusable skills
+- a deterministic dependency gate
 - a verifier that proves all of this works on your own machine
 
+The task went through two review rounds, which found 14 defects (review log R2-001 to R2-014).
 There is no business logic yet; that starts in Task 2.2.
 
 ## Dependencies
@@ -23,31 +27,34 @@ There is no business logic yet; that starts in Task 2.2.
   - Every coding task (2.2–2.5, 3.1–3.5, 4.1–4.5) runs under these rules and hooks.
   - Task 4.1 checks itself against `.claude/settings.json` and `docs/agent-boundaries.md`.
   - Task 2.6 builds on the review-log entries.
-  - Task 4.2 runs the guardrail tests in CI.
+  - Task 4.2 runs the guardrail and tracker tests in CI.
 - **Contracts this task sets for later tasks:**
   - **Task 2.2** must make `python -m src.config.loader --check` work, exiting non-zero on invalid
     config. The post-edit hook and the pre-commit hook already call it.
-  - **Task 4.1:** agents read secrets only through `src/security/secrets_provider.py`, and
+  - **Task 4.1:** secrets are read only through `src/security/secrets_provider.py`, and
     `.env.example` is the only env file an agent may read or edit.
-  - **Task 4.2:** CI must run `ruff check .`, `pytest` (which includes the 50 guardrail tests) and
-    `python scripts/verify_agent_guardrails.py`.
+  - **Task 4.2:** CI must run `ruff check .`, `pytest` and `python scripts/verify_agent_guardrails.py`.
+  - **Every task** starts with `python scripts/check_task_deps.py <id>` and ships a handover doc.
 
 ## What was delivered
 | File | What it does | Who uses it |
 |---|---|---|
-| `CLAUDE.md` | The rules every Claude session loads: architecture, seven non-negotiables (rules only in config, fail closed, strict `>` threshold, deterministic idempotency key, synthetic data, no secrets or PII), Python conventions, the start/finish routine, verification commands and PR standards | Every teammate's agent, automatically |
-| `.claude/settings.json` | Deny rules for secret files (Read and Edit) and for destructive or oversight-bypassing commands in **Bash and PowerShell**. Wires the two hooks below, pinned to Git Bash | Claude Code, automatically |
-| `.claude/hooks/secret_guard.py` | Runs before every tool call. Blocks secret paths, credential-like content, real-looking email addresses (PII) and dangerous commands. Its `--staged` mode serves the git hook | Claude Code and the pre-commit hook |
-| `.claude/hooks/post_edit_check.py` | Runs after every edit: ruff on Python files, YAML and config validation on `config/*.yaml` | Claude Code |
-| `.githooks/pre-commit` | The same secret/PII scan, ruff and config check on human commits | Everyone, after one-time setup |
+| `CLAUDE.md` | The rules every Claude session loads (92 lines): architecture, seven non-negotiables (rules only in config, fail closed, strict `>` threshold, deterministic idempotency key and no randomness in anything reproducible, synthetic data, no secrets or PII), Python conventions (Pydantic v2, `Decimal` money, UTC timestamps, dependency rule), the start/finish routine, verification commands and PR standards | Every teammate's agent, automatically |
+| `.claude/settings.json` | **Deny:** secret files and home credential stores (Read and Edit); destructive, work-discarding, secret-printing and oversight-bypassing commands, for **Bash and PowerShell**. **Ask:** edits to `.claude/`, `.githooks/`, `CLAUDE.md`, CI workflows, `approval_thresholds.yaml` and `schemas/` need human approval. Bypass mode is disabled. Wires two hooks via Git Bash | Claude Code, automatically |
+| `.claude/hooks/secret_guard.py` | Runs before every tool call. Blocks secret paths, credential stores, credentials (known formats, keyed random-looking values, bearer tokens), real-looking emails (PII), and dangerous or secret-revealing commands. Blocks rather than allows if it hits an error itself (fails closed). Its `--staged` mode serves the git hook, and also reads UTF-16 files | Claude Code and the pre-commit hook |
+| `.claude/hooks/post_edit_check.py` | Runs after every edit: ruff on Python, YAML and config validation on `config/*.yaml`, JSON Schema validation on `schemas/*.json` | Claude Code |
+| `.githooks/pre-commit` | The same secret/PII scan, ruff, schema validation and config check on human commits | Everyone, after one-time setup |
 | `.claude/skills/add-repair-rule/` | Checklist for adding or changing repair rules and thresholds safely | Role 2 (2.2–2.5), Role 4 (4.3) |
-| `.claude/skills/pr-safety-review/` | 18-point PR checklist: rules in config, fail closed, thresholds, idempotency, secrets/PII, contracts | Everyone, before opening or approving a PR |
-| `.claude/skills/task-workflow/` | `start`: dependency gate. `finish`: handover doc and tracker update | Everyone |
+| `.claude/skills/pr-safety-review/` | 20-point PR checklist: rules in config, fail closed, thresholds, idempotency, secrets/PII, contracts, dependencies, task gate | Everyone, before opening or approving a PR |
+| `.claude/skills/task-workflow/` | `start`: runs the dependency gate and stops if it's blocked. `finish`: writes the handover doc and updates the tracker | Everyone |
+| `scripts/check_task_deps.py` | **Dependency gate.** Exit 0 = ready, 1 = blocked (shows what's missing and what could start instead), 2 = tracker or git error. Trusts only what is merged on `origin/main` | Everyone, before every task |
+| `docs/tasks/README.md` | Tracker: all 25 tasks with dependencies, outputs, status and handover links | Everyone |
 | `docs/agent-boundaries.md` | What agents may and may not do, how each rule is enforced, how the hooks can fail | Role 4 (security evidence, 4.1), panel Q&A |
-| `docs/tasks/README.md` | Tracker: all 25 tasks with dependencies, status and handover links | Everyone |
-| `scripts/verify_agent_guardrails.py`, `tests/test_agent_guardrails.py` | Proves the deny rules, the hook logic (47 cases) and the real hook wiring all work. Runs in pytest, so CI enforces it too | Everyone (setup), Role 4 (CI) |
-| `docs/agent-review-log.md` | Role 2 entries R2-001 to R2-008 | Task 2.6, every member's Q&A |
-| `.gitattributes`, `README.md`, `docs/team-conventions.md` | LF line endings for hooks and scripts, setup steps, new working-agreement rules | Everyone |
+| `scripts/verify_agent_guardrails.py` | Proves the settings, the hook logic (89 block/allow cases), raw UTF-8 input handling, fail-closed behaviour, the *real* hook wiring through Git Bash, and post-edit lint and schema checks | Everyone (setup), Role 4 (CI) |
+| `tests/test_agent_guardrails.py`, `tests/test_task_tracker.py` | The same checks as pytest tests (100 tests, about 9 s), so CI enforces them | Role 4 (CI) |
+| `docs/agent-review-log.md` | Role 2 entries R2-001 to R2-014 | Task 2.6, every member's Q&A |
+| `pyproject.toml`, `.python-version` | Python 3.12+ (3.12 recommended); ruff now enforces type hints (`ANN`) | Everyone |
+| `.gitattributes`, `README.md`, `docs/team-conventions.md` | LF line endings for hooks and scripts, setup steps, working-agreement rules | Everyone |
 
 ## How to use it
 
@@ -63,34 +70,40 @@ python scripts/verify_agent_guardrails.py               # must end with "0 faile
   (`which python` should print a path).
 - **Always start Claude Code from the repo folder** (open that folder in VS Code, or `cd` into it
   before running `claude`). Otherwise none of these guardrails load.
+- **After the first launch, confirm the guardrails loaded:** run `/permissions` (the deny and ask
+  rules should be listed) and `/hooks` (PreToolUse and PostToolUse should be listed).
 - **If the verifier reports `configured hook ... FAIL OPEN`:** Git Bash can't find `python`.
   Fix your PATH first, because until then the hooks silently do nothing.
+- **If it reports `SKIP ... no .venv`:** create the venv, or the post-edit lint can't run.
 
 ### Every task
-1. `/task-workflow start <id>`. It stops you if an input task isn't merged to `main`.
+1. `python scripts/check_task_deps.py <id>` (or `/task-workflow start <id>`). **Exit 1 means stop.**
 2. Work on a branch named `r<role>/task-<id>-<slug>`.
 3. Before the PR, run `ruff check .`, `pytest -q` and `python scripts/verify_agent_guardrails.py`,
    then `/pr-safety-review`.
-4. `/task-workflow finish <id>` writes the handover doc and updates the tracker.
+4. `/task-workflow finish <id>` writes the handover doc and sets the tracker row to `Merged`, which
+   takes effect when the PR merges.
 5. Open the PR. A different teammate approves it.
 
-### When a guardrail blocks you or your agent
-| Message | Why | What to do instead |
+### When a guardrail stops you or your agent
+| You see | Why | What to do |
 |---|---|---|
-| `Blocked: '.env' is a secret/sensitive path` | Secrets stay out of agent context | Put placeholders in `.env.example`. Edit real values in your local `.env` yourself |
-| `Blocked write: content looks like a credential` | Hardcoded secret | Read it from the environment via `secrets_provider.py` (Task 4.1) |
+| Claude Code asks you to approve an edit to `.claude/`, `CLAUDE.md`, `schemas/`, CI or `approval_thresholds.yaml` | These files control safety; a human signs off on each change | Read the diff, then approve or reject it |
+| `Blocked: '...' is a secret/sensitive path` | Secrets stay out of agent context | Placeholders go in `.env.example`; edit real values in `.env` yourself |
+| `Blocked write: content looks like a credential` | Hardcoded secret | Read it from the environment via `secrets_provider.py` (Task 4.1). In tests, use `test-...` placeholder values |
 | `Blocked write: real-looking email address at ...` | Possible PII | Use synthetic addresses such as `ops.analyst@bank.example` |
-| `Blocked Bash/PowerShell command (recursive delete / force push / push to main / hard reset / git clean)` | Destructive or unreviewed change | Push a branch and open a PR, or ask a human to do it |
-| `Blocked ... (hook bypass or hook reconfiguration)` | Hooks are part of the review evidence | Fix the problem the hook reported |
-| `ruff failed on ...` right after an edit | Lint error | The agent should fix it. Don't add an ignore without a comment explaining why |
-| `[pre-commit] ruff is not installed` | The venv isn't set up | `pip install -e ".[dev]"` |
+| `Blocked ... command (printing credentials / dumping environment variables)` | Would put secrets into the session | Don't print secrets; check that a variable is *set* without showing its value |
+| `Blocked ... command (recursive delete / discarding uncommitted work / hard reset / git clean)` | Could destroy your work | Do it yourself if you really mean it |
+| `Blocked ... command (force push / push to main / merge ... via gh / GitHub API write call)` | Bypasses review | Push a branch and open a PR |
+| `Blocked: secret_guard could not check this call` | The guard hit an error and blocked to be safe | Report it to Role 2 with the message |
+| `ruff failed on ...` or `Invalid JSON Schema in ...` right after an edit | Lint or schema error | The agent should fix it |
 
-The deny rules and hooks limit the **agent**. Branch protection limits **everyone**, owner included.
+The deny rules, hooks and ask rules limit the **agent**. Branch protection limits **everyone**, owner included.
 
 ### Notes per role
 - **Role 1:**
-  - Synthetic email addresses must use reserved domains (`bank.example`, `example.com`, `*.test`),
-    or the hooks block them.
+  - Schema edits will prompt you for approval; that's intended.
+  - Synthetic email addresses must use reserved domains (`bank.example`, `example.com`, `*.test`).
   - Bring the three open questions in [README.md](README.md) to the contract review.
 - **Role 2:** Task 2.2 must make `python -m src.config.loader --check` work. Use `/add-repair-rule`
   for every rule change.
@@ -99,52 +112,62 @@ The deny rules and hooks limit the **agent**. Branch protection limits **everyon
   - Audit logs mask account identifiers to the last 4 characters.
   - Never regenerate the idempotency key. Items 8–11 of `/pr-safety-review` check all three.
 - **Role 4:**
-  - Task 4.1 can cite `docs/agent-boundaries.md` and the deny rules as the agent access-boundary
-    evidence.
-  - Task 4.2's CI should run `python scripts/verify_agent_guardrails.py` and `pytest`.
-  - Making the CI check *required* is a human step (agents are denied from changing branch
-    protection), so the repo owner runs that command.
+  - Task 4.1 can cite `docs/agent-boundaries.md` and the deny and ask rules as the agent
+    access-boundary evidence.
+  - Task 4.2's CI should run `pytest` and the verifier. Workflow edits will prompt for approval.
+  - Making the CI check *required* is a human step for the repo owner.
 
 ## Verification evidence (2026-11-30, on the task branch)
 | Check | Result |
 |---|---|
-| `python scripts/verify_agent_guardrails.py` | 49 passed, 0 failed, 0 skipped, including the configured hooks run through Git Bash |
-| The same check given a deliberately broken hook command (`pythonx`, wrong path) | Correctly reported as FAIL |
-| `pytest -q` | 50 passed |
-| `ruff check .` | All checks passed |
-| `.githooks/pre-commit` on this change set | Passed (exit 0) |
-| `.githooks/pre-commit` with a staged fake credential and a real-looking email | Both blocked (exit 1) |
-| Simulated Windows checkout (`core.autocrlf=true`) of `.githooks/pre-commit` | LF (`sh\n`). It was `sh\r\n`, which broke the hook, before this fix |
+| `ruff check .` (now including the type-hint rule) | All checks passed |
+| `pytest -q` | 100 passed in 8.7 s |
+| `python scripts/verify_agent_guardrails.py` | 93 passed, 0 failed, 0 skipped (89 hook-logic cases, raw UTF-8 and fail-closed process checks, configured hooks via Git Bash, post-edit lint and schema checks) |
+| Same check with a deliberately broken hook command (`pythonx`, wrong path) | Correctly reported as FAIL |
+| `python scripts/check_task_deps.py 2.2` against the real `origin/main` | `BLOCKED: 3 of 3 inputs are not merged` (exit 1); suggests 1.1, 2.1, 3.1, 4.1 |
+| `.githooks/pre-commit` on this change set | Passed |
+| `.githooks/pre-commit` with a staged prefixed-key credential, a real-looking email, or an invalid schema | All blocked (exit 1) |
+| Simulated Windows checkout (`core.autocrlf=true`) of `.githooks/pre-commit` | LF (`sh\n`) |
+| Claude Code skill discovery | Claude Code listed all three project skills, with their descriptions, once the session worked inside the repo |
+| Gap probe before the second review | 20 of 21 risky actions allowed; afterwards 0 of 27 allowed, and 0 of 23 normal developer actions wrongly blocked |
 
 ## Decisions and trade-offs
-- **Hooks are standard-library Python, not bash.** One script serves the Claude Code hook, the
-  git pre-commit hook and CI, works on Windows and Linux, and needs no venv.
-- **Two layers: deny rules and hooks.** Claude Code enforces deny rules itself, so they still hold
-  if a hook breaks. The hooks catch what a prefix rule can't: reordered flags, chained commands,
-  PowerShell aliases and file contents.
-- **Env files are listed by name instead of a blanket `.env.*` rule.** Deny rules override allow
-  rules, and `.env.example` has to stay editable (R2-002).
-- **The PII check covers email addresses only**, with an allowlist of reserved domains, which keeps
-  false positives near zero. IBAN and BIC realism is checked by Role 1's generator (Task 1.5),
-  because valid synthetic IBANs can't be pattern-blocked.
-- **The subprocess lint warnings (S603/S607) are switched off only for tooling folders.**
-  Application code under `src/` stays strict (R2-001).
+- **Three enforcement layers:**
+  - Claude Code's own deny and ask rules, which hold even if a hook breaks
+  - hooks, which catch reordered flags, chained commands, PowerShell aliases and file contents
+  - human review and branch protection
+- **Guardrail files need human approval (`ask`) instead of being fully denied.** Role 2 still has
+  to maintain them through the agent, but never silently (R2-011).
+- **The guard fails closed on its own errors**, unlike a crashed hook, which Claude Code lets
+  through. A broken guard stops work visibly instead of silently disabling protection.
+- **Credential detection uses a randomness check (length, letters and digits, entropy) for keyed
+  values**, so secret *names* and placeholders aren't flagged (R2-013). Known token formats are
+  matched exactly.
+- **The dependency gate is a script, not agent judgment.** It trusts only `origin/main`: both the
+  tracker status and the outputs must be there (R2-014).
+- **The hooks are standard-library Python, not bash.** One script serves Claude Code, git and
+  CI, on Windows and Linux.
+- **Env files are listed by name** because deny rules beat allow rules, and `.env.example` has to
+  stay editable (R2-002).
 - **Rejected:**
-  - `Write(...)` deny rules: they never match in Claude Code (R2-005).
-  - Testing the hook scripts alone: that misses broken wiring (R2-007).
-  - A throwaway `--no-verify` commit for testing: refused by Claude Code's safety check (R2-008).
+  - `Write(...)` deny rules: they never match (R2-005).
+  - Testing the hook scripts in isolation only: that misses broken wiring (R2-007).
+  - A throwaway `--no-verify` commit: refused by Claude Code (R2-008).
 
 ## Known limitations
-- The command checks match patterns; they aren't a sandbox. An obfuscated command (for example
-  `Get-ChildItem -Recurse | Remove-Item`) can get past them. Branch protection, CI and review are
-  the real controls.
-- A broken hook lets everything through (fail open), because that's how Claude Code treats hook
-  errors. The verifier detects this, but only when someone runs it.
-- The guardrails load only when Claude Code starts from the repo folder.
-- The PII scan doesn't cover names, phone numbers or IBANs.
+- **Pattern matching is a backstop, not a sandbox.** A deliberately obfuscated command, or a
+  script that does something dangerous internally, can get past it. Branch protection, CI and
+  review are the real controls.
+- **A hook that can't start lets everything through.** The verifier detects this, but only when
+  someone runs it.
+- **The guardrails load only when Claude Code starts from the repo folder.** Ask rules and bypass
+  blocking also depend on Claude Code honouring the project settings, which is why
+  `/permissions` is in the setup steps.
+- **The PII scan covers email addresses only**, not names, phone numbers or IBANs. Role 1's
+  generator checks data realism.
 - **Public repo:** project hooks run repo code when Claude Code opens the folder. Review changes
   to `.claude/`, `.githooks/` and `CLAUDE.md` before opening Claude Code on someone else's branch.
-- Until Task 4.2 adds CI, these checks run only locally and in review.
+- **No CI yet:** until Task 4.2 adds it, these checks run only locally and in review.
 
 ## Next steps
 | Who | What | Blocked by |
@@ -152,29 +175,39 @@ The deny rules and hooks limit the **agent**. Branch protection limits **everyon
 | Role 2 (you) | Push `r2/task-2.1-standards` and open the PR | — |
 | Gaurav | Review the PR with `/pr-safety-review` and approve it | Accepting the repo invite |
 | Repo owner | Add the remaining two members as collaborators | Their GitHub usernames |
-| Everyone | One-time setup (above) | 2.1 merged |
+| Everyone | One-time setup (above), including the `/permissions` check | 2.1 merged |
 | Role 1 | Start 1.1, then 1.2, and run the contract review including the open questions | — |
 | Role 3 | Start 3.1 | — |
 | Role 4 | Start 4.1 | Best after 2.1 merges |
-| Role 2 | Task 2.2 | **1.1 and 1.2 not merged yet** |
+| Role 2 | Task 2.2 | **1.1, 1.2 and 2.1 not merged** (the gate exits 1) |
 | Role 2 | Optional now: initialise Task 2.6's review protocol section | — |
 | Role 2 | Re-sync names in `CLAUDE.md` and the skills | 1.1, 1.2 |
-| Repo owner | Add a CODEOWNERS file for `.claude/`, `.githooks/` and `CLAUDE.md` with at least two owners, so an owner's own PR can still be approved | All four collaborators added |
+| Repo owner | Add a CODEOWNERS file for `.claude/`, `.githooks/` and `CLAUDE.md` with at least two owners | All four collaborators added |
 | Repo owner | Make the CI check required on `main` | 4.2 |
 
 ## Shark Tank Q&A prep (Role 2)
-- **How do you stop the agent reading secrets?** Two layers. Claude Code's own deny rules cover
-  Read and Edit on `.env*`, keys and `secrets/`, and a hook checks every tool call, including
-  Grep globs and shell commands in both Bash and PowerShell. Secrets reach code only through
-  environment variables.
-- **What if a hook breaks?** Claude Code treats a hook that crashes as a warning, so it fails open.
-  We pinned the hooks to Git Bash and wrote a verifier that runs the exact configured command,
-  and we showed that a broken command fails it. The deny rules keep working regardless.
-- **Can the agent merge its own work?** No. `gh pr merge` and branch-protection changes are
-  denied, and `main` requires an approval from someone other than the author, admins included.
-- **Show a defect review caught.** R2-004: PowerShell was unguarded on Windows. R2-005: the
-  `Write(...)` deny rules did nothing. R2-008: the agent tried a `--no-verify` commit and the
-  safety check refused it.
+- **How do you stop the agent reading secrets?** Three layers:
+  - Claude Code's own deny rules on `.env*`, keys, `secrets/` and home credential stores
+  - a hook that also blocks Grep globs and secret-revealing commands, such as `gh auth token`
+    and environment dumps
+  - secrets reach code only through environment variables
+- **Can the agent weaken its own guardrails?** Not silently. Every edit to `.claude/`,
+  `CLAUDE.md`, CI, thresholds or schemas triggers a human approval prompt, and bypass mode is
+  disabled. Every change still goes through a reviewed PR.
+- **What if a hook breaks?**
+  - If the hook can't start, Claude Code lets the call through (fails open). The verifier runs
+    the exact configured command, and we showed that a broken command fails it.
+  - If the guard hits an error itself, it blocks (fails closed).
+  - The deny rules keep working regardless.
+- **Can the agent merge its own work?** No. Merging, branch-protection changes and GitHub API
+  writes are blocked, and `main` requires an approval from someone other than the author, admins
+  included.
+- **How do you stop people building on unfinished work?** `check_task_deps.py` exits 1 unless
+  every input is merged on `origin/main`, and every agent session runs it before starting.
+- **Show a defect review caught.**
+  - R2-009: `gh auth token` would have printed the GitHub token into the agent's context.
+  - R2-010: `gh api -f` sends an implicit POST, so the agent could have created a webhook.
+  - R2-008: the agent tried a `--no-verify` commit and Claude Code refused it.
 - **Why rules in YAML rather than prompts?** They're diffable, reviewable and testable, every
   decision cites `rule_id`, `rule_version` and `config_hash`, and CI can block a bad rule change.
   Tasks 2.2 to 2.4 implement this.

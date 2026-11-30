@@ -10,39 +10,38 @@ argument-hint: "start <task-id> | finish <task-id>"
 key outputs, status and handover doc. Task IDs use the Role-guide numbering (for example 2.2).
 
 ## start <task-id>: dependency gate
-1. `git fetch origin` so you check the real `main`, not a stale local copy.
-2. Find the task's row in `docs/tasks/README.md` and read its **Depends on** column.
-3. For each dependency, confirm its key outputs exist on `origin/main`:
+1. Run the gate. It fetches `origin` and checks against the real `main`, not a stale copy:
    ```bash
-   git cat-file -e origin/main:<path> && echo present || echo MISSING
+   python scripts/check_task_deps.py <task-id>
    ```
-   A dependency counts as satisfied **only when merged to `main`**. Work on someone's branch or
-   in an open PR does not count.
-4. **If anything is missing: STOP.** Do not start coding. Report:
-   - each missing input, its task ID, its owner role and its current tracker status
-   - what can be done safely meanwhile (dependency-free tasks, reviewing the blocking PR)
+   A dependency counts **only when merged to `main`**: its tracker row reads `Merged` on main
+   and its key outputs exist there. Work on someone's branch or in an open PR doesn't count.
+2. **Exit 1 (BLOCKED): STOP.** Don't start coding. Show the human the script's table: each
+   missing input, its task ID, owner role and status, plus the "could start now" list.
+   Suggest what to do meanwhile, such as reviewing the blocking PR or a dependency-free task.
    Don't stub, mock or recreate another role's deliverable to get around the gate unless the
    human explicitly says so. If they do, record that decision in the handover doc.
-5. If everything is present, create the branch from fresh `main`:
-   `git switch -c r<role>/task-<id>-<slug> origin/main`, then set the tracker row to
-   `In progress`.
+3. Exit 2: the tracker or git setup is broken. Report the error; don't guess.
+4. Exit 0 (READY): create the branch from fresh `main`:
+   `git switch -c r<role>/task-<id>-<slug> origin/main`.
 
 ## finish <task-id>: handover doc
 1. Run every command in CLAUDE.md "Before you say a task is done" and keep the real output.
    Never write a result you did not observe.
 2. Write `docs/tasks/task-<id>-<slug>.md` using the template below. The audience is all four
    teammates: say how *they* use the output, not only what changed.
-3. Update the task's tracker row: status `In review`, plus the handover doc link and PR number
-   if known. When the PR merges, its row is already correct, so don't make a follow-up commit
-   just to change the status.
+3. In the same PR, set the task's tracker row to **`Merged`** and link the handover doc. The row
+   reads `Merged` on `main` only once this PR has actually merged, which is exactly the signal
+   the gate checks. No follow-up commit is needed. Run `pytest -q tests/test_task_tracker.py`
+   to confirm the table still parses.
 4. Add any defects caught during the task to `docs/agent-review-log.md` in the same PR.
 
 ### Handover doc template
 ```markdown
 # Task <id> — <title>
-| Owner | Branch | PR | Status | Date |
-|---|---|---|---|---|
-| Role <n> | `r<n>/task-<id>-<slug>` | #<n> or "not opened" | In review | YYYY-MM-DD |
+| Owner | Branch | PR | Date |
+|---|---|---|---|
+| Role <n> | `r<n>/task-<id>-<slug>` | #<n> or "not opened" | YYYY-MM-DD |
 
 ## In short
 Two or three sentences: what exists now that didn't before, and why it matters.

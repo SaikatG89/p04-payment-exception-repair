@@ -1,6 +1,6 @@
 ---
 name: pr-safety-review
-description: Use before opening or approving a pull request in this repo. Reviews the branch diff for Project 04 safety defects such as rules in prompts or code, leaked secrets or PII, missing idempotency, bypassed dual approval, fail-open paths and schema drift, and outputs a pass/fail checklist.
+description: Use before opening or approving a pull request in this repo. Reviews the branch diff for Project 04 safety defects such as rules in prompts or code, leaked secrets or PII, missing idempotency, bypassed dual approval, fail-open paths, schema drift and unmet task dependencies, and outputs a 20-item pass/fail checklist.
 ---
 
 # PR safety review
@@ -52,6 +52,12 @@ report **PASS**, **FAIL (file:line, why)** or **N/A**. Any FAIL blocks the PR.
     to make it pass.
 18. `ruff check .`, `pytest -q` and `python scripts/verify_agent_guardrails.py` were run and pass
     (and `scripts/evaluate.py` once it exists).
+19. Any new dependency is added in `pyproject.toml` with a version range and justified in the PR.
+    Nothing reproducible (keys, hashes, eval outputs) uses `uuid4()`, unseeded `random` or the
+    wall clock.
+20. The PR includes the task's handover doc (`docs/tasks/task-<id>-*.md`) and sets its tracker row
+    to `Merged`. The task's inputs were merged to `main` before work started
+    (`python scripts/check_task_deps.py <id>`).
 
 ## Output
 Give a table: `# | Check | Result | Evidence`. Then a verdict: **APPROVE** or **REQUEST CHANGES**.
