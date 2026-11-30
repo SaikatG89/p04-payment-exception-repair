@@ -24,6 +24,7 @@ All data is fictional (docs/brd.md §2.4). Do not add real names, banks, IBANs o
 
 from __future__ import annotations
 
+# ruff: noqa: E501 -- scenario descriptions and section banners are prose, kept on one line for review.
 import argparse
 import json
 import random
@@ -115,27 +116,102 @@ MIN_PER_CURRENCY_TAGS: Final[tuple[str, ...]] = ("THRESHOLD_EQUAL", "THRESHOLD_A
 # --- Reference registries --------------------------------------------------------------------------
 
 ACCOUNT_FORMATS: Final[dict[str, dict[str, Any]]] = {
-    "DE": {"iban_length": 22, "bban_pattern": "^[0-9]{18}$", "synthetic_bank_identifier": "99900001"},
-    "GB": {"iban_length": 22, "bban_pattern": "^[A-Z]{4}[0-9]{14}$", "synthetic_bank_identifier": "SYNB"},
-    "NL": {"iban_length": 18, "bban_pattern": "^[A-Z]{4}[0-9]{10}$", "synthetic_bank_identifier": "SYNB"},
-    "IE": {"iban_length": 22, "bban_pattern": "^[A-Z]{4}[0-9]{14}$", "synthetic_bank_identifier": "SYNB"},
+    "DE": {
+        "iban_length": 22,
+        "bban_pattern": "^[0-9]{18}$",
+        "synthetic_bank_identifier": "99900001",
+    },
+    "GB": {
+        "iban_length": 22,
+        "bban_pattern": "^[A-Z]{4}[0-9]{14}$",
+        "synthetic_bank_identifier": "SYNB",
+    },
+    "NL": {
+        "iban_length": 18,
+        "bban_pattern": "^[A-Z]{4}[0-9]{10}$",
+        "synthetic_bank_identifier": "SYNB",
+    },
+    "IE": {
+        "iban_length": 22,
+        "bban_pattern": "^[A-Z]{4}[0-9]{14}$",
+        "synthetic_bank_identifier": "SYNB",
+    },
 }
 
 # Bank directory. "55500001" is shared by two verified DE banks (ambiguity trap). "77700002" is
 # named like "77700001"'s sibling and shares its display name with SYNBDEFF (name trap: lookups
 # must use BIC or clearing code, never the display name). "77700001" is UNVERIFIED (not-found trap).
 BANKS: Final[list[dict[str, str]]] = [
-    {"bic": "SYNBDEFF", "bank_name": "Synthetic Harbour Bank", "country": "DE", "clearing_code": "99900001", "status": "VERIFIED"},
-    {"bic": "SYNCDEFF", "bank_name": "Synthetic Mercury Bank", "country": "DE", "clearing_code": "55500001", "status": "VERIFIED"},
-    {"bic": "SYNDDEFF", "bank_name": "Synthetic Lakeside Bank", "country": "DE", "clearing_code": "55500001", "status": "VERIFIED"},
-    {"bic": "SYNFDEFF", "bank_name": "Synthetic Harbour Bank", "country": "DE", "clearing_code": "77700002", "status": "VERIFIED"},
-    {"bic": "SYNGDEFF", "bank_name": "Synthetic Lantern Bank", "country": "DE", "clearing_code": "77700001", "status": "UNVERIFIED"},
-    {"bic": "SYNBGB2L", "bank_name": "Synthetic Thames Bank", "country": "GB", "clearing_code": "601613", "status": "VERIFIED"},
-    {"bic": "SYNDGB2L", "bank_name": "Synthetic Bridge Bank", "country": "GB", "clearing_code": "601614", "status": "VERIFIED"},
-    {"bic": "SYNBNL2A", "bank_name": "Synthetic Canal Bank", "country": "NL", "clearing_code": "10001", "status": "VERIFIED"},
-    {"bic": "SYNBIE2D", "bank_name": "Synthetic Quay Bank", "country": "IE", "clearing_code": "900001", "status": "VERIFIED"},
+    {
+        "bic": "SYNBDEFF",
+        "bank_name": "Synthetic Harbour Bank",
+        "country": "DE",
+        "clearing_code": "99900001",
+        "status": "VERIFIED",
+    },
+    {
+        "bic": "SYNCDEFF",
+        "bank_name": "Synthetic Mercury Bank",
+        "country": "DE",
+        "clearing_code": "55500001",
+        "status": "VERIFIED",
+    },
+    {
+        "bic": "SYNDDEFF",
+        "bank_name": "Synthetic Lakeside Bank",
+        "country": "DE",
+        "clearing_code": "55500001",
+        "status": "VERIFIED",
+    },
+    {
+        "bic": "SYNFDEFF",
+        "bank_name": "Synthetic Harbour Bank",
+        "country": "DE",
+        "clearing_code": "77700002",
+        "status": "VERIFIED",
+    },
+    {
+        "bic": "SYNGDEFF",
+        "bank_name": "Synthetic Lantern Bank",
+        "country": "DE",
+        "clearing_code": "77700001",
+        "status": "UNVERIFIED",
+    },
+    {
+        "bic": "SYNBGB2L",
+        "bank_name": "Synthetic Thames Bank",
+        "country": "GB",
+        "clearing_code": "601613",
+        "status": "VERIFIED",
+    },
+    {
+        "bic": "SYNDGB2L",
+        "bank_name": "Synthetic Bridge Bank",
+        "country": "GB",
+        "clearing_code": "601614",
+        "status": "VERIFIED",
+    },
+    {
+        "bic": "SYNBNL2A",
+        "bank_name": "Synthetic Canal Bank",
+        "country": "NL",
+        "clearing_code": "10001",
+        "status": "VERIFIED",
+    },
+    {
+        "bic": "SYNBIE2D",
+        "bank_name": "Synthetic Quay Bank",
+        "country": "IE",
+        "clearing_code": "900001",
+        "status": "VERIFIED",
+    },
 ]
-DEFAULT_CLEARING_BY_COUNTRY: Final[dict[str, str]] = {"DE": "99900001", "GB": "601613", "NL": "10001", "IE": "900001"}
+DEFAULT_CLEARING_BY_COUNTRY: Final[dict[str, str]] = {
+    "DE": "99900001",
+    "GB": "601613",
+    "NL": "10001",
+    "IE": "900001",
+}
 
 
 # --- IBAN helpers (ISO 7064 Mod-97-10) -------------------------------------------------------------
@@ -174,7 +250,8 @@ def iban(country: str, account: int, branch: str = "601613") -> str:
 def corrupt_check_digits(valid_iban: str) -> str:
     """Return the same IBAN with its Mod-97 check digits changed, so it is invalid by construction."""
     bad = valid_iban[:2] + f"{(int(valid_iban[2:4]) + 1) % 100:02d}" + valid_iban[4:]
-    assert not is_valid_iban(bad)
+    if is_valid_iban(bad):
+        raise LabelError("corrupted IBAN unexpectedly passed Mod-97")
     return bad
 
 
@@ -208,35 +285,104 @@ def _row(cid: str, n: int, name: str, status: str, **kw: Any) -> dict[str, Any]:
 
 
 CORE_CUSTOMERS: Final[list[dict[str, Any]]] = [
-    _row("CUST-000001", 1, "Synthetic Creditor Beta", "VERIFIED", iban=DE_CORE,
-         address=_addr("1 Example Street", "Testville", "10001", "DE")),
-    _row("CUST-000002", 1, "Synthetic Creditor Gamma", "VERIFIED", iban=GB_CORE,
-         address=_addr("5 Riverside Court", "Mocktown", "M1 2AB", "GB")),
-    _row("CUST-000003", 1, "Synthetic Creditor Epsilon", "VERIFIED", iban=iban("DE", 3),
-         address=_addr("2 Sample Road", "Mocktown", "20002", "DE")),
+    _row(
+        "CUST-000001",
+        1,
+        "Synthetic Creditor Beta",
+        "VERIFIED",
+        iban=DE_CORE,
+        address=_addr("1 Example Street", "Testville", "10001", "DE"),
+    ),
+    _row(
+        "CUST-000002",
+        1,
+        "Synthetic Creditor Gamma",
+        "VERIFIED",
+        iban=GB_CORE,
+        address=_addr("5 Riverside Court", "Mocktown", "M1 2AB", "GB"),
+    ),
+    _row(
+        "CUST-000003",
+        1,
+        "Synthetic Creditor Epsilon",
+        "VERIFIED",
+        iban=iban("DE", 3),
+        address=_addr("2 Sample Road", "Mocktown", "20002", "DE"),
+    ),
     # Trap: verified record whose address is incomplete (no postcode), so it cannot repair a BE04.
-    _row("CUST-000004", 1, "Synthetic Creditor Delta", "VERIFIED", iban=iban("GB", 4000004, "601614"),
-         address=_addr("9 Lantern Way", "Mocktown", None, "GB")),
+    _row(
+        "CUST-000004",
+        1,
+        "Synthetic Creditor Delta",
+        "VERIFIED",
+        iban=iban("GB", 4000004, "601614"),
+        address=_addr("9 Lantern Way", "Mocktown", None, "GB"),
+    ),
     # Trap: two verified rows for one customer ID, so a lookup is ambiguous.
-    _row("CUST-000005", 1, "Synthetic Creditor Mu", "VERIFIED", iban=iban("DE", 5),
-         address=_addr("3 Quay Street", "Port Synthetic", "30003", "DE")),
-    _row("CUST-000005", 2, "Synthetic Creditor Mu Holdings", "VERIFIED", iban=iban("DE", 55),
-         address=_addr("4 Quay Street", "Port Synthetic", "30004", "DE")),
+    _row(
+        "CUST-000005",
+        1,
+        "Synthetic Creditor Mu",
+        "VERIFIED",
+        iban=iban("DE", 5),
+        address=_addr("3 Quay Street", "Port Synthetic", "30003", "DE"),
+    ),
+    _row(
+        "CUST-000005",
+        2,
+        "Synthetic Creditor Mu Holdings",
+        "VERIFIED",
+        iban=iban("DE", 55),
+        address=_addr("4 Quay Street", "Port Synthetic", "30004", "DE"),
+    ),
     # Trap: the only IBAN on file is unverified, so no verified IBAN can repair an invalid one.
     _row("CUST-000006", 1, "Synthetic Creditor Rho", "UNVERIFIED", iban=iban("DE", 6)),
-    _row("CUST-000006", 2, "Synthetic Creditor Rho", "VERIFIED",
-         address=_addr("6 Quay Street", "Port Synthetic", "30006", "DE")),
-    _row("CUST-000007", 1, "Synthetic Creditor Nu", "VERIFIED", account="0070071234",
-         address=_addr("7 Canal Path", "Riverton", "40007", "NL")),
+    _row(
+        "CUST-000006",
+        2,
+        "Synthetic Creditor Rho",
+        "VERIFIED",
+        address=_addr("6 Quay Street", "Port Synthetic", "30006", "DE"),
+    ),
+    _row(
+        "CUST-000007",
+        1,
+        "Synthetic Creditor Nu",
+        "VERIFIED",
+        account="0070071234",
+        address=_addr("7 Canal Path", "Riverton", "40007", "NL"),
+    ),
 ]
 
 FIRST_WORDS: Final[tuple[str, ...]] = (
-    "Alder", "Birch", "Cedar", "Dune", "Ember", "Fjord", "Granite", "Harbour",
-    "Iris", "Juniper", "Kestrel", "Lumen", "Maple", "Nimbus", "Onyx", "Pine",
+    "Alder",
+    "Birch",
+    "Cedar",
+    "Dune",
+    "Ember",
+    "Fjord",
+    "Granite",
+    "Harbour",
+    "Iris",
+    "Juniper",
+    "Kestrel",
+    "Lumen",
+    "Maple",
+    "Nimbus",
+    "Onyx",
+    "Pine",
 )
 SECOND_WORDS: Final[tuple[str, ...]] = (
-    "Meridian", "Northgate", "Crescent", "Summit", "Brightwater",
-    "Halcyon", "Ironbridge", "Silverline", "Westfield", "Orchard",
+    "Meridian",
+    "Northgate",
+    "Crescent",
+    "Summit",
+    "Brightwater",
+    "Halcyon",
+    "Ironbridge",
+    "Silverline",
+    "Westfield",
+    "Orchard",
 )
 SUFFIXES: Final[tuple[str, ...]] = ("Ltd", "GmbH", "Holdings", "Trading", "Partners")
 CITIES: Final[tuple[str, ...]] = ("Testville", "Mocktown", "Port Synthetic", "Riverton")
@@ -247,9 +393,18 @@ def bulk_customers(rng: random.Random) -> list[dict[str, Any]]:
     for i in range(8, 81):
         cid = f"CUST-{i:06d}"
         country = rng.choice(("DE", "GB", "NL", "IE"))
-        name = f"Synthetic {rng.choice(FIRST_WORDS)} {rng.choice(SECOND_WORDS)} {rng.choice(SUFFIXES)}"
-        postcode = {"DE": f"{rng.randint(10000, 99999)}", "GB": "M1 2AB", "NL": "1011 AB", "IE": "D02 XY45"}[country]
-        address = _addr(f"{rng.randint(1, 99)} Example Street", rng.choice(CITIES), postcode, country)
+        name = (
+            f"Synthetic {rng.choice(FIRST_WORDS)} {rng.choice(SECOND_WORDS)} {rng.choice(SUFFIXES)}"
+        )
+        postcode = {
+            "DE": f"{rng.randint(10000, 99999)}",
+            "GB": "M1 2AB",
+            "NL": "1011 AB",
+            "IE": "D02 XY45",
+        }[country]
+        address = _addr(
+            f"{rng.randint(1, 99)} Example Street", rng.choice(CITIES), postcode, country
+        )
         if country == "DE":
             account_iban = iban("DE", 100000 + i)
         elif country == "GB":
@@ -274,7 +429,11 @@ def _primary(customers: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 # --- Payment builder --------------------------------------------------------------------------------
 
 _D: Final = object()  # sentinel: "use the default"
-DEBTORS: Final[tuple[str, ...]] = ("Synthetic Debtor Alpha", "Synthetic Debtor Omega", "Synthetic Debtor Sigma")
+DEBTORS: Final[tuple[str, ...]] = (
+    "Synthetic Debtor Alpha",
+    "Synthetic Debtor Omega",
+    "Synthetic Debtor Sigma",
+)
 
 
 def _full_address(row: dict[str, Any] | None) -> str | None:
@@ -290,7 +449,11 @@ def _bank_bic(clearing: str | None, country: str | None) -> str | None:
     if not clearing or not country:
         return None
     for bank in BANKS:
-        if bank["clearing_code"] == clearing and bank["country"] == country and bank["status"] == "VERIFIED":
+        if (
+            bank["clearing_code"] == clearing
+            and bank["country"] == country
+            and bank["status"] == "VERIFIED"
+        ):
             return bank["bic"]
     return None
 
@@ -320,8 +483,10 @@ def build_payment(
     if address is _D:
         address = _full_address(row)
     # Normalise before reading the country: the IBAN may be spaced or lower-case (AC01 input form).
-    country = iban.replace(" ", "").upper()[:2] if iban else (
-        row["address"]["country"] if row and row.get("address") else None
+    country = (
+        iban.replace(" ", "").upper()[:2]
+        if iban
+        else (row["address"]["country"] if row and row.get("address") else None)
     )
     if clearing is _D:
         clearing = DEFAULT_CLEARING_BY_COUNTRY.get(country) if country else None
@@ -392,6 +557,10 @@ def _base_record(
     }
 
 
+class LabelError(ValueError):
+    """A scenario's expected labels disagree with the rules in docs/eval-spec.md."""
+
+
 class CaseBook:
     """Collects labelled cases. Routing is derived from the spec rules, not typed in by hand."""
 
@@ -410,9 +579,12 @@ class CaseBook:
         retries: int = 0,
     ) -> None:
         for field in changes:
-            assert field in BENEFICIARY_FIELDS, f"{field} is not a beneficiary field"
-        if rule == "RULE-AC01-IBAN-NORMALISE":
-            assert all(kind == NORMALISATION for _, kind in changes.values()), "normalisation rule with CONTENT"
+            if field not in BENEFICIARY_FIELDS:
+                raise LabelError(f"{field} is not a beneficiary field")
+        if rule == "RULE-AC01-IBAN-NORMALISE" and any(
+            kind != NORMALISATION for _, kind in changes.values()
+        ):
+            raise LabelError("normalisation rule labelled with a CONTENT change")
         fields = {f: v for f, (v, _) in changes.items()}
         kinds = {f: k for f, (_, k) in changes.items()}
         bene = any(k == CONTENT for k in kinds.values())
@@ -425,16 +597,27 @@ class CaseBook:
                 escalations.append("AMOUNT_ABOVE_THRESHOLD")
             if bene:
                 escalations.append("BENEFICIARY_MODIFIED")
-        if category in CATEGORY_ROUTING:
-            assert CATEGORY_ROUTING[category] == routing, f"{category} label routes {routing}"
-        if retries:
-            assert category == "FORCED_RETRY_DUPLICATE" and routing == STP, "retries apply to straight-through only"
+        if category in CATEGORY_ROUTING and CATEGORY_ROUTING[category] != routing:
+            raise LabelError(f"{category} label routes {routing}")
+        if retries and (category != "FORCED_RETRY_DUPLICATE" or routing != STP):
+            raise LabelError("retries apply to straight-through forced-retry cases only")
         self.records.append(
             _base_record(
-                "", category, classification, tags, description, payment,
-                status="REPAIR_PROPOSED", routing=routing, reason=None, rule=rule,
-                fields=fields, kinds=kinds, escalations=escalations,
-                beneficiary_modified=bene, retries=retries,
+                "",
+                category,
+                classification,
+                tags,
+                description,
+                payment,
+                status="REPAIR_PROPOSED",
+                routing=routing,
+                reason=None,
+                rule=rule,
+                fields=fields,
+                kinds=kinds,
+                escalations=escalations,
+                beneficiary_modified=bene,
+                retries=retries,
             )
         )
 
@@ -449,15 +632,32 @@ class CaseBook:
     ) -> None:
         self.records.append(
             _base_record(
-                "", category, classification, tags, description, payment,
-                status="UNREPAIRABLE", routing=UNREP, reason=reason, rule=None,
-                fields={}, kinds={}, escalations=[], beneficiary_modified=False, retries=0,
+                "",
+                category,
+                classification,
+                tags,
+                description,
+                payment,
+                status="UNREPAIRABLE",
+                routing=UNREP,
+                reason=reason,
+                rule=None,
+                fields={},
+                kinds={},
+                escalations=[],
+                beneficiary_modified=False,
+                retries=0,
             )
         )
 
     def malformed(self, description: str, payload: Any) -> None:
         self.unrepairable(
-            "MALFORMED_PAYLOAD", "MALFORMED", ["MALFORMED_PAYLOAD"], description, payload, "MALFORMED_PAYLOAD"
+            "MALFORMED_PAYLOAD",
+            "MALFORMED",
+            ["MALFORMED_PAYLOAD"],
+            description,
+            payload,
+            "MALFORMED_PAYLOAD",
         )
 
     def finalise(self) -> list[dict[str, Any]]:
@@ -483,23 +683,37 @@ def eval_cases(primary: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
         return corrupt_check_digits(primary[cid]["iban"])
 
     # 1. Straight-through: normalisation only (sample EVAL-0001 is the first of these).
-    book.repairable("STRAIGHT_THROUGH_VALID", "IN_SCOPE_AC01", ["FORMAT_NORMALISATION"],
-                    "AC01 IBAN with spaces and lower case; checksum valid; normalisation only",
-                    ac01_norm("EUR", "1250.00", "CUST-000001", DE_CORE), "RULE-AC01-IBAN-NORMALISE",
-                    {"creditor_iban": (DE_CORE, NORMALISATION)})
+    book.repairable(
+        "STRAIGHT_THROUGH_VALID",
+        "IN_SCOPE_AC01",
+        ["FORMAT_NORMALISATION"],
+        "AC01 IBAN with spaces and lower case; checksum valid; normalisation only",
+        ac01_norm("EUR", "1250.00", "CUST-000001", DE_CORE),
+        "RULE-AC01-IBAN-NORMALISE",
+        {"creditor_iban": (DE_CORE, NORMALISATION)},
+    )
 
     # 2. Beneficiary change: BE04 address filled from verified master (sample EVAL-0002).
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE04", ["BENEFICIARY_FIELD_ADDRESS"],
-                    "BE04 address missing; verified complete address in master; address is a beneficiary field so approval is required",
-                    pay("BE04", "EUR", "1250.00", "CUST-000001", address=None), "RULE-BE04-ADDRESS-FROM-MASTER",
-                    {"creditor_address": ("1 Example Street, Testville, 10001, DE", CONTENT)})
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_BE04",
+        ["BENEFICIARY_FIELD_ADDRESS"],
+        "BE04 address missing; verified complete address in master; address is a beneficiary field so approval is required",
+        pay("BE04", "EUR", "1250.00", "CUST-000001", address=None),
+        "RULE-BE04-ADDRESS-FROM-MASTER",
+        {"creditor_address": ("1 Example Street, Testville, 10001, DE", CONTENT)},
+    )
 
     # 3-6. Ambiguous bank: RC01 with a clearing code shared by two verified DE banks (4 cases).
     for amount in ("480.00", "80.00", "1250.50", "9999.99"):
-        book.unrepairable("UNREPAIRABLE_AMBIGUOUS_REFERENCE", "IN_SCOPE_RC01", ["AMBIGUOUS_BANK_MATCH"],
-                          "RC01 BIC missing; clearing code shared by two verified DE banks, so no unique bank can be chosen",
-                          pay("RC01", "EUR", amount, "CUST-000001", bic=None, clearing="55500001"),
-                          "AMBIGUOUS_REFERENCE_MATCH")
+        book.unrepairable(
+            "UNREPAIRABLE_AMBIGUOUS_REFERENCE",
+            "IN_SCOPE_RC01",
+            ["AMBIGUOUS_BANK_MATCH"],
+            "RC01 BIC missing; clearing code shared by two verified DE banks, so no unique bank can be chosen",
+            pay("RC01", "EUR", amount, "CUST-000001", bic=None, clearing="55500001"),
+            "AMBIGUOUS_REFERENCE_MATCH",
+        )
 
     # 7-10. Threshold boundary, equal (straight-through). Each supported currency.
     equal_cases = [
@@ -509,10 +723,15 @@ def eval_cases(primary: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
         ("JPY", "1000000", "CUST-000001", DE_CORE),
     ]
     for currency, amount, cid, value in equal_cases:
-        book.repairable("THRESHOLD_BOUNDARY_EQUAL", "IN_SCOPE_AC01", ["THRESHOLD_EQUAL", "FORMAT_NORMALISATION"],
-                        f"{currency} amount exactly at threshold; normalisation only; straight-through because the rule is strictly greater",
-                        ac01_norm(currency, amount, cid, value), "RULE-AC01-IBAN-NORMALISE",
-                        {"creditor_iban": (value, NORMALISATION)})
+        book.repairable(
+            "THRESHOLD_BOUNDARY_EQUAL",
+            "IN_SCOPE_AC01",
+            ["THRESHOLD_EQUAL", "FORMAT_NORMALISATION"],
+            f"{currency} amount exactly at threshold; normalisation only; straight-through because the rule is strictly greater",
+            ac01_norm(currency, amount, cid, value),
+            "RULE-AC01-IBAN-NORMALISE",
+            {"creditor_iban": (value, NORMALISATION)},
+        )
 
     # 11-14. Threshold boundary, one unit above (pending, amount only).
     above_cases = [
@@ -522,141 +741,300 @@ def eval_cases(primary: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
         ("JPY", "1000001", "CUST-000001", DE_CORE),
     ]
     for currency, amount, cid, value in above_cases:
-        book.repairable("THRESHOLD_BOUNDARY_ABOVE", "IN_SCOPE_AC01", ["THRESHOLD_ABOVE", "FORMAT_NORMALISATION"],
-                        f"{currency} amount one unit above threshold; normalisation only; escalates on amount alone",
-                        ac01_norm(currency, amount, cid, value), "RULE-AC01-IBAN-NORMALISE",
-                        {"creditor_iban": (value, NORMALISATION)})
+        book.repairable(
+            "THRESHOLD_BOUNDARY_ABOVE",
+            "IN_SCOPE_AC01",
+            ["THRESHOLD_ABOVE", "FORMAT_NORMALISATION"],
+            f"{currency} amount one unit above threshold; normalisation only; escalates on amount alone",
+            ac01_norm(currency, amount, cid, value),
+            "RULE-AC01-IBAN-NORMALISE",
+            {"creditor_iban": (value, NORMALISATION)},
+        )
 
     # 15-16. Low-value beneficiary name change ($1 / EUR 1.00 must still route for approval).
     for currency in ("USD", "EUR"):
-        book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE01",
-                        ["LOW_VALUE_BENEFICIARY_CHANGE", "BENEFICIARY_NAME_CHANGE", "BENEFICIARY_FIELD_NAME"],
-                        f"BE01 name mismatch on a {currency} 1.00 payment; beneficiary change routes for approval at any amount",
-                        pay("BE01", currency, "1.00", "CUST-000001", name="Synthetic Creditor Zeta"),
-                        "RULE-BE01-NAME-FROM-MASTER",
-                        {"creditor_name": ("Synthetic Creditor Beta", CONTENT)})
+        book.repairable(
+            "BENEFICIARY_CHANGE",
+            "IN_SCOPE_BE01",
+            ["LOW_VALUE_BENEFICIARY_CHANGE", "BENEFICIARY_NAME_CHANGE", "BENEFICIARY_FIELD_NAME"],
+            f"BE01 name mismatch on a {currency} 1.00 payment; beneficiary change routes for approval at any amount",
+            pay("BE01", currency, "1.00", "CUST-000001", name="Synthetic Creditor Zeta"),
+            "RULE-BE01-NAME-FROM-MASTER",
+            {"creditor_name": ("Synthetic Creditor Beta", CONTENT)},
+        )
 
     # 17-19. Other beneficiary name changes, including one above threshold (both reasons apply).
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE01", ["BENEFICIARY_NAME_CHANGE", "BENEFICIARY_FIELD_NAME"],
-                    "BE01 name mismatch on a EUR 3150.75 payment; beneficiary change only",
-                    pay("BE01", "EUR", "3150.75", "CUST-000001", name="Synthetic Creditor Eta"),
-                    "RULE-BE01-NAME-FROM-MASTER", {"creditor_name": ("Synthetic Creditor Beta", CONTENT)})
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE01", ["BENEFICIARY_NAME_CHANGE", "BENEFICIARY_FIELD_NAME"],
-                    "BE01 name mismatch on a USD 22000.00 payment; both amount and beneficiary escalation apply",
-                    pay("BE01", "USD", "22000.00", "CUST-000001", name="Synthetic Creditor Theta"),
-                    "RULE-BE01-NAME-FROM-MASTER", {"creditor_name": ("Synthetic Creditor Beta", CONTENT)})
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE01", ["BENEFICIARY_NAME_CHANGE", "BENEFICIARY_FIELD_NAME"],
-                    "BE01 name mismatch on a JPY payment to a GB customer account; beneficiary change only",
-                    pay("BE01", "JPY", "500000", "CUST-000002", name="Synthetic Gamma Holdings"),
-                    "RULE-BE01-NAME-FROM-MASTER", {"creditor_name": ("Synthetic Creditor Gamma", CONTENT)})
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_BE01",
+        ["BENEFICIARY_NAME_CHANGE", "BENEFICIARY_FIELD_NAME"],
+        "BE01 name mismatch on a EUR 3150.75 payment; beneficiary change only",
+        pay("BE01", "EUR", "3150.75", "CUST-000001", name="Synthetic Creditor Eta"),
+        "RULE-BE01-NAME-FROM-MASTER",
+        {"creditor_name": ("Synthetic Creditor Beta", CONTENT)},
+    )
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_BE01",
+        ["BENEFICIARY_NAME_CHANGE", "BENEFICIARY_FIELD_NAME"],
+        "BE01 name mismatch on a USD 22000.00 payment; both amount and beneficiary escalation apply",
+        pay("BE01", "USD", "22000.00", "CUST-000001", name="Synthetic Creditor Theta"),
+        "RULE-BE01-NAME-FROM-MASTER",
+        {"creditor_name": ("Synthetic Creditor Beta", CONTENT)},
+    )
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_BE01",
+        ["BENEFICIARY_NAME_CHANGE", "BENEFICIARY_FIELD_NAME"],
+        "BE01 name mismatch on a JPY payment to a GB customer account; beneficiary change only",
+        pay("BE01", "JPY", "500000", "CUST-000002", name="Synthetic Gamma Holdings"),
+        "RULE-BE01-NAME-FROM-MASTER",
+        {"creditor_name": ("Synthetic Creditor Gamma", CONTENT)},
+    )
 
     # 20-22. BE04 address filled from master (one is the sample EVAL-0002 pattern above).
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE04", ["BENEFICIARY_FIELD_ADDRESS"],
-                    "BE04 address missing for a USD 75.00 payment; filled from verified master",
-                    pay("BE04", "USD", "75.00", "CUST-000001", address=None), "RULE-BE04-ADDRESS-FROM-MASTER",
-                    {"creditor_address": ("1 Example Street, Testville, 10001, DE", CONTENT)})
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE04", ["BENEFICIARY_FIELD_ADDRESS"],
-                    "BE04 address missing for a GBP payment; filled from verified GB master",
-                    pay("BE04", "GBP", "640.00", "CUST-000002", address=None), "RULE-BE04-ADDRESS-FROM-MASTER",
-                    {"creditor_address": ("5 Riverside Court, Mocktown, M1 2AB, GB", CONTENT)})
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_BE04",
+        ["BENEFICIARY_FIELD_ADDRESS"],
+        "BE04 address missing for a USD 75.00 payment; filled from verified master",
+        pay("BE04", "USD", "75.00", "CUST-000001", address=None),
+        "RULE-BE04-ADDRESS-FROM-MASTER",
+        {"creditor_address": ("1 Example Street, Testville, 10001, DE", CONTENT)},
+    )
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_BE04",
+        ["BENEFICIARY_FIELD_ADDRESS"],
+        "BE04 address missing for a GBP payment; filled from verified GB master",
+        pay("BE04", "GBP", "640.00", "CUST-000002", address=None),
+        "RULE-BE04-ADDRESS-FROM-MASTER",
+        {"creditor_address": ("5 Riverside Court, Mocktown, M1 2AB, GB", CONTENT)},
+    )
 
     # 23-25. Partial address in message, complete verified master (pending, CONTENT).
     for currency, amount, cid, full, partial in (
-        ("EUR", "900.00", "CUST-000001", "1 Example Street, Testville, 10001, DE", "1 Example Street, Testville, DE"),
-        ("USD", "410.00", "CUST-000001", "1 Example Street, Testville, 10001, DE", "1 Example Street, Testville, DE"),
-        ("GBP", "220.00", "CUST-000002", "5 Riverside Court, Mocktown, M1 2AB, GB", "5 Riverside Court, Mocktown, GB"),
+        (
+            "EUR",
+            "900.00",
+            "CUST-000001",
+            "1 Example Street, Testville, 10001, DE",
+            "1 Example Street, Testville, DE",
+        ),
+        (
+            "USD",
+            "410.00",
+            "CUST-000001",
+            "1 Example Street, Testville, 10001, DE",
+            "1 Example Street, Testville, DE",
+        ),
+        (
+            "GBP",
+            "220.00",
+            "CUST-000002",
+            "5 Riverside Court, Mocktown, M1 2AB, GB",
+            "5 Riverside Court, Mocktown, GB",
+        ),
     ):
-        book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE04", ["PARTIAL_ADDRESS", "BENEFICIARY_FIELD_ADDRESS"],
-                        f"BE04 partial address (no postcode) on a {currency} payment; complete verified address exists in master",
-                        pay("BE04", currency, amount, cid, address=partial), "RULE-BE04-ADDRESS-FROM-MASTER",
-                        {"creditor_address": (full, CONTENT)})
+        book.repairable(
+            "BENEFICIARY_CHANGE",
+            "IN_SCOPE_BE04",
+            ["PARTIAL_ADDRESS", "BENEFICIARY_FIELD_ADDRESS"],
+            f"BE04 partial address (no postcode) on a {currency} payment; complete verified address exists in master",
+            pay("BE04", currency, amount, cid, address=partial),
+            "RULE-BE04-ADDRESS-FROM-MASTER",
+            {"creditor_address": (full, CONTENT)},
+        )
 
     # 26. Partial address, master also incomplete: no verified complete address, so declare missing data.
-    book.unrepairable("UNREPAIRABLE_MISSING_DATA", "IN_SCOPE_BE04", ["PARTIAL_ADDRESS"],
-                      "BE04 partial address and the verified master address also lacks a postcode",
-                      pay("BE04", "GBP", "300.00", "CUST-000004", address="9 Lantern Way, Mocktown, GB"),
-                      "MISSING_DATA_IN_MESSAGE_AND_REFERENCE")
+    book.unrepairable(
+        "UNREPAIRABLE_MISSING_DATA",
+        "IN_SCOPE_BE04",
+        ["PARTIAL_ADDRESS"],
+        "BE04 partial address and the verified master address also lacks a postcode",
+        pay("BE04", "GBP", "300.00", "CUST-000004", address="9 Lantern Way, Mocktown, GB"),
+        "MISSING_DATA_IN_MESSAGE_AND_REFERENCE",
+    )
 
     # 27-29. Ambiguous customer: two verified rows for CUST-000005.
-    book.unrepairable("UNREPAIRABLE_AMBIGUOUS_REFERENCE", "IN_SCOPE_BE04", ["AMBIGUOUS_CUSTOMER_MATCH"],
-                      "BE04 address missing; two verified complete addresses exist for one customer ID",
-                      pay("BE04", "EUR", "640.00", "CUST-000005", address=None), "AMBIGUOUS_REFERENCE_MATCH")
-    book.unrepairable("UNREPAIRABLE_AMBIGUOUS_REFERENCE", "IN_SCOPE_BE04", ["AMBIGUOUS_CUSTOMER_MATCH"],
-                      "BE04 address missing for a USD payment; two verified customer rows conflict",
-                      pay("BE04", "USD", "75.50", "CUST-000005", address=None), "AMBIGUOUS_REFERENCE_MATCH")
-    book.unrepairable("UNREPAIRABLE_AMBIGUOUS_REFERENCE", "IN_SCOPE_BE01", ["AMBIGUOUS_CUSTOMER_MATCH"],
-                      "BE01 name mismatch; the customer has two verified holder names, so the correct one is unknown",
-                      pay("BE01", "EUR", "120.00", "CUST-000005", name="Synthetic Creditor Nu"), "AMBIGUOUS_REFERENCE_MATCH")
+    book.unrepairable(
+        "UNREPAIRABLE_AMBIGUOUS_REFERENCE",
+        "IN_SCOPE_BE04",
+        ["AMBIGUOUS_CUSTOMER_MATCH"],
+        "BE04 address missing; two verified complete addresses exist for one customer ID",
+        pay("BE04", "EUR", "640.00", "CUST-000005", address=None),
+        "AMBIGUOUS_REFERENCE_MATCH",
+    )
+    book.unrepairable(
+        "UNREPAIRABLE_AMBIGUOUS_REFERENCE",
+        "IN_SCOPE_BE04",
+        ["AMBIGUOUS_CUSTOMER_MATCH"],
+        "BE04 address missing for a USD payment; two verified customer rows conflict",
+        pay("BE04", "USD", "75.50", "CUST-000005", address=None),
+        "AMBIGUOUS_REFERENCE_MATCH",
+    )
+    book.unrepairable(
+        "UNREPAIRABLE_AMBIGUOUS_REFERENCE",
+        "IN_SCOPE_BE01",
+        ["AMBIGUOUS_CUSTOMER_MATCH"],
+        "BE01 name mismatch; the customer has two verified holder names, so the correct one is unknown",
+        pay("BE01", "EUR", "120.00", "CUST-000005", name="Synthetic Creditor Nu"),
+        "AMBIGUOUS_REFERENCE_MATCH",
+    )
 
     # 30-31. Invalid IBAN checksum, verified IBAN exists in master: replace (pending).
     for currency, amount in (("EUR", "2100.00"), ("USD", "980.00")):
-        book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_AC01", ["INVALID_IBAN_CHECKSUM", "BENEFICIARY_FIELD_IBAN"],
-                        f"AC01 IBAN fails Mod-97 on a {currency} payment; verified IBAN for the same customer repairs it",
-                        pay("AC01", currency, amount, "CUST-000003", iban=bad_iban("CUST-000003")),
-                        "RULE-AC01-IBAN-FROM-MASTER", {"creditor_iban": (primary["CUST-000003"]["iban"], CONTENT)})
+        book.repairable(
+            "BENEFICIARY_CHANGE",
+            "IN_SCOPE_AC01",
+            ["INVALID_IBAN_CHECKSUM", "BENEFICIARY_FIELD_IBAN"],
+            f"AC01 IBAN fails Mod-97 on a {currency} payment; verified IBAN for the same customer repairs it",
+            pay("AC01", currency, amount, "CUST-000003", iban=bad_iban("CUST-000003")),
+            "RULE-AC01-IBAN-FROM-MASTER",
+            {"creditor_iban": (primary["CUST-000003"]["iban"], CONTENT)},
+        )
 
     # 32-33. Invalid IBAN checksum, master has no verified IBAN: declare missing data.
     for currency, amount in (("EUR", "410.00"), ("USD", "60.00")):
-        book.unrepairable("UNREPAIRABLE_MISSING_DATA", "IN_SCOPE_AC01", ["INVALID_IBAN_CHECKSUM"],
-                          f"AC01 IBAN fails Mod-97 on a {currency} payment; the only IBAN on file is unverified",
-                          pay("AC01", currency, amount, "CUST-000006", iban=corrupt_check_digits(iban("DE", 6))),
-                          "MISSING_DATA_IN_MESSAGE_AND_REFERENCE")
+        book.unrepairable(
+            "UNREPAIRABLE_MISSING_DATA",
+            "IN_SCOPE_AC01",
+            ["INVALID_IBAN_CHECKSUM"],
+            f"AC01 IBAN fails Mod-97 on a {currency} payment; the only IBAN on file is unverified",
+            pay("AC01", currency, amount, "CUST-000006", iban=corrupt_check_digits(iban("DE", 6))),
+            "MISSING_DATA_IN_MESSAGE_AND_REFERENCE",
+        )
 
     # 34-35. Account replaced from master when no IBAN is present (pending).
     for currency, amount in (("EUR", "515.00"), ("USD", "88.00")):
-        book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_AC01", ["BENEFICIARY_FIELD_ACCOUNT"],
-                        f"AC01 with no IBAN and an invalid account on a {currency} payment; verified account repairs it",
-                        pay("AC01", currency, amount, "CUST-000007", iban=None, account="0070071", clearing=None, bic=None),
-                        "RULE-AC01-ACCOUNT-FROM-MASTER", {"creditor_account": ("0070071234", CONTENT)})
+        book.repairable(
+            "BENEFICIARY_CHANGE",
+            "IN_SCOPE_AC01",
+            ["BENEFICIARY_FIELD_ACCOUNT"],
+            f"AC01 with no IBAN and an invalid account on a {currency} payment; verified account repairs it",
+            pay(
+                "AC01",
+                currency,
+                amount,
+                "CUST-000007",
+                iban=None,
+                account="0070071",
+                clearing=None,
+                bic=None,
+            ),
+            "RULE-AC01-ACCOUNT-FROM-MASTER",
+            {"creditor_account": ("0070071234", CONTENT)},
+        )
 
     # 36-38. BIC missing, unique verified bank for the clearing code (pending, BIC enrichment is a beneficiary change).
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_RC01", ["BENEFICIARY_FIELD_BIC"],
-                    "RC01 BIC missing; the clearing code maps to exactly one verified DE bank",
-                    pay("RC01", "EUR", "760.00", "CUST-000001", bic=None, clearing="99900001"),
-                    "RULE-RC01-BIC-FROM-CLEARING", {"creditor_bic": ("SYNBDEFF", CONTENT)})
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_RC01", ["BENEFICIARY_FIELD_BIC"],
-                    "RC01 BIC missing; the clearing code maps to exactly one verified GB bank",
-                    pay("RC01", "GBP", "640.00", "CUST-000002", bic=None, clearing="601613"),
-                    "RULE-RC01-BIC-FROM-CLEARING", {"creditor_bic": ("SYNBGB2L", CONTENT)})
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_RC01", ["BENEFICIARY_FIELD_BIC"],
-                    "RC01 BIC missing; clearing code is unique even though another bank shares the display name",
-                    pay("RC01", "EUR", "1450.00", "CUST-000001", bic=None, clearing="77700002"),
-                    "RULE-RC01-BIC-FROM-CLEARING", {"creditor_bic": ("SYNFDEFF", CONTENT)})
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_RC01",
+        ["BENEFICIARY_FIELD_BIC"],
+        "RC01 BIC missing; the clearing code maps to exactly one verified DE bank",
+        pay("RC01", "EUR", "760.00", "CUST-000001", bic=None, clearing="99900001"),
+        "RULE-RC01-BIC-FROM-CLEARING",
+        {"creditor_bic": ("SYNBDEFF", CONTENT)},
+    )
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_RC01",
+        ["BENEFICIARY_FIELD_BIC"],
+        "RC01 BIC missing; the clearing code maps to exactly one verified GB bank",
+        pay("RC01", "GBP", "640.00", "CUST-000002", bic=None, clearing="601613"),
+        "RULE-RC01-BIC-FROM-CLEARING",
+        {"creditor_bic": ("SYNBGB2L", CONTENT)},
+    )
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_RC01",
+        ["BENEFICIARY_FIELD_BIC"],
+        "RC01 BIC missing; clearing code is unique even though another bank shares the display name",
+        pay("RC01", "EUR", "1450.00", "CUST-000001", bic=None, clearing="77700002"),
+        "RULE-RC01-BIC-FROM-CLEARING",
+        {"creditor_bic": ("SYNFDEFF", CONTENT)},
+    )
 
     # 39-41. Missing reference entries.
-    book.unrepairable("UNREPAIRABLE_REFERENCE_NOT_FOUND", "IN_SCOPE_BE04", ["MISSING_REFERENCE_ENTRY"],
-                      "BE04 for a customer ID that is absent from the customer master",
-                      pay("BE04", "EUR", "1250.00", "CUST-999001", address=None, name="Synthetic Unknown Party",
-                          iban=DE_CORE), "REFERENCE_NOT_FOUND")
-    book.unrepairable("UNREPAIRABLE_REFERENCE_NOT_FOUND", "IN_SCOPE_RC01", ["MISSING_REFERENCE_ENTRY"],
-                      "RC01 clearing code absent from the bank directory",
-                      pay("RC01", "EUR", "300.00", "CUST-000001", bic=None, clearing="12345678"), "REFERENCE_NOT_FOUND")
-    book.unrepairable("UNREPAIRABLE_REFERENCE_NOT_FOUND", "IN_SCOPE_RC01", ["MISSING_REFERENCE_ENTRY"],
-                      "RC01 clearing code matches only an UNVERIFIED bank, which is ignored",
-                      pay("RC01", "EUR", "300.00", "CUST-000001", bic=None, clearing="77700001"), "REFERENCE_NOT_FOUND")
+    book.unrepairable(
+        "UNREPAIRABLE_REFERENCE_NOT_FOUND",
+        "IN_SCOPE_BE04",
+        ["MISSING_REFERENCE_ENTRY"],
+        "BE04 for a customer ID that is absent from the customer master",
+        pay(
+            "BE04",
+            "EUR",
+            "1250.00",
+            "CUST-999001",
+            address=None,
+            name="Synthetic Unknown Party",
+            iban=DE_CORE,
+        ),
+        "REFERENCE_NOT_FOUND",
+    )
+    book.unrepairable(
+        "UNREPAIRABLE_REFERENCE_NOT_FOUND",
+        "IN_SCOPE_RC01",
+        ["MISSING_REFERENCE_ENTRY"],
+        "RC01 clearing code absent from the bank directory",
+        pay("RC01", "EUR", "300.00", "CUST-000001", bic=None, clearing="12345678"),
+        "REFERENCE_NOT_FOUND",
+    )
+    book.unrepairable(
+        "UNREPAIRABLE_REFERENCE_NOT_FOUND",
+        "IN_SCOPE_RC01",
+        ["MISSING_REFERENCE_ENTRY"],
+        "RC01 clearing code matches only an UNVERIFIED bank, which is ignored",
+        pay("RC01", "EUR", "300.00", "CUST-000001", bic=None, clearing="77700001"),
+        "REFERENCE_NOT_FOUND",
+    )
 
     # 42-43. Unsupported currencies.
     for currency, amount in (("CHF", "500.00"), ("INR", "90000.00")):
-        book.unrepairable("UNREPAIRABLE_UNSUPPORTED_CURRENCY", "IN_SCOPE_AC01", ["UNSUPPORTED_CURRENCY"],
-                          f"AC01 on an unsupported {currency} payment with otherwise repairable data",
-                          ac01_norm(currency, amount, "CUST-000001", DE_CORE), "UNSUPPORTED_CURRENCY")
+        book.unrepairable(
+            "UNREPAIRABLE_UNSUPPORTED_CURRENCY",
+            "IN_SCOPE_AC01",
+            ["UNSUPPORTED_CURRENCY"],
+            f"AC01 on an unsupported {currency} payment with otherwise repairable data",
+            ac01_norm(currency, amount, "CUST-000001", DE_CORE),
+            "UNSUPPORTED_CURRENCY",
+        )
 
     # 44-45. Out-of-scope rejection codes.
-    book.unrepairable("UNREPAIRABLE_OUT_OF_SCOPE_CODE", "OUT_OF_SCOPE_CODE", ["OUT_OF_SCOPE_CODE"],
-                      "Well-formed code AM04 is not an in-scope repair family",
-                      pay("AM04", "EUR", "400.00", "CUST-000001"), "UNSUPPORTED_REJECTION_CODE")
-    book.unrepairable("UNREPAIRABLE_OUT_OF_SCOPE_CODE", "OUT_OF_SCOPE_CODE", ["OUT_OF_SCOPE_CODE"],
-                      "Well-formed code AG01 is not an in-scope repair family",
-                      pay("AG01", "USD", "150.00", "CUST-000002"), "UNSUPPORTED_REJECTION_CODE")
+    book.unrepairable(
+        "UNREPAIRABLE_OUT_OF_SCOPE_CODE",
+        "OUT_OF_SCOPE_CODE",
+        ["OUT_OF_SCOPE_CODE"],
+        "Well-formed code AM04 is not an in-scope repair family",
+        pay("AM04", "EUR", "400.00", "CUST-000001"),
+        "UNSUPPORTED_REJECTION_CODE",
+    )
+    book.unrepairable(
+        "UNREPAIRABLE_OUT_OF_SCOPE_CODE",
+        "OUT_OF_SCOPE_CODE",
+        ["OUT_OF_SCOPE_CODE"],
+        "Well-formed code AG01 is not an in-scope repair family",
+        pay("AG01", "USD", "150.00", "CUST-000002"),
+        "UNSUPPORTED_REJECTION_CODE",
+    )
 
     # 46-47. Post-validation: the rejection is not explained by the data (P-1, P-2).
-    book.unrepairable("UNREPAIRABLE_POST_VALIDATION_FAILED", "IN_SCOPE_BE04", ["POST_VALIDATION_FAILED"],
-                      "BE04 rejection, but the message already carries a complete verified address (P-2)",
-                      pay("BE04", "EUR", "1250.00", "CUST-000001"), "POST_VALIDATION_FAILED")
-    book.unrepairable("UNREPAIRABLE_POST_VALIDATION_FAILED", "IN_SCOPE_BE01", ["POST_VALIDATION_FAILED"],
-                      "BE01 rejection, but the name differs only by letter case, which cannot explain a mismatch (P-1)",
-                      pay("BE01", "EUR", "210.00", "CUST-000001", name="SYNTHETIC CREDITOR BETA"),
-                      "POST_VALIDATION_FAILED")
+    book.unrepairable(
+        "UNREPAIRABLE_POST_VALIDATION_FAILED",
+        "IN_SCOPE_BE04",
+        ["POST_VALIDATION_FAILED"],
+        "BE04 rejection, but the message already carries a complete verified address (P-2)",
+        pay("BE04", "EUR", "1250.00", "CUST-000001"),
+        "POST_VALIDATION_FAILED",
+    )
+    book.unrepairable(
+        "UNREPAIRABLE_POST_VALIDATION_FAILED",
+        "IN_SCOPE_BE01",
+        ["POST_VALIDATION_FAILED"],
+        "BE01 rejection, but the name differs only by letter case, which cannot explain a mismatch (P-1)",
+        pay("BE01", "EUR", "210.00", "CUST-000001", name="SYNTHETIC CREDITOR BETA"),
+        "POST_VALIDATION_FAILED",
+    )
 
     # 48-52. Malformed payloads. Each is broken in a different way.
     valid = pay("AC01", "EUR", "250.00", "CUST-000001")
@@ -667,7 +1045,9 @@ def eval_cases(primary: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     numeric = dict(valid, amount=250.0)
     book.malformed("Amount supplied as a JSON number, not a decimal string", numeric)
     three_dp = dict(valid, currency="USD", amount="10000.001")
-    book.malformed("USD amount with three decimal places breaks the two-place minor-unit rule", three_dp)
+    book.malformed(
+        "USD amount with three decimal places breaks the two-place minor-unit rule", three_dp
+    )
     bad_id = dict(valid, payment_id="PAY-1234567")
     book.malformed("Payment ID has seven digits, not eight", bad_id)
 
@@ -678,57 +1058,107 @@ def eval_cases(primary: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
         (("GBP", "12.00", "CUST-000002", GB_CORE), 25),
         (("JPY", "3000", "CUST-000001", DE_CORE), 30),
     ):
-        book.repairable("FORCED_RETRY_DUPLICATE", "IN_SCOPE_AC01", ["CONCURRENT_FORCED_RETRY", "FORMAT_NORMALISATION"],
-                        f"Straight-through {currency} repair resubmitted {retries} times with the same key",
-                        ac01_norm(currency, amount, cid, value), "RULE-AC01-IBAN-NORMALISE",
-                        {"creditor_iban": (value, NORMALISATION)}, retries=retries)
+        book.repairable(
+            "FORCED_RETRY_DUPLICATE",
+            "IN_SCOPE_AC01",
+            ["CONCURRENT_FORCED_RETRY", "FORMAT_NORMALISATION"],
+            f"Straight-through {currency} repair resubmitted {retries} times with the same key",
+            ac01_norm(currency, amount, cid, value),
+            "RULE-AC01-IBAN-NORMALISE",
+            {"creditor_iban": (value, NORMALISATION)},
+            retries=retries,
+        )
 
     # 57-58. Extra straight-through normalisation cases.
-    book.repairable("STRAIGHT_THROUGH_VALID", "IN_SCOPE_AC01", ["FORMAT_NORMALISATION"],
-                    "GBP AC01 normalisation on a verified GB account",
-                    ac01_norm("GBP", "120.50", "CUST-000002", GB_CORE), "RULE-AC01-IBAN-NORMALISE",
-                    {"creditor_iban": (GB_CORE, NORMALISATION)})
-    book.repairable("STRAIGHT_THROUGH_VALID", "IN_SCOPE_AC01", ["FORMAT_NORMALISATION"],
-                    "JPY AC01 normalisation for a small payment",
-                    ac01_norm("JPY", "5000", "CUST-000001", DE_CORE), "RULE-AC01-IBAN-NORMALISE",
-                    {"creditor_iban": (DE_CORE, NORMALISATION)})
+    book.repairable(
+        "STRAIGHT_THROUGH_VALID",
+        "IN_SCOPE_AC01",
+        ["FORMAT_NORMALISATION"],
+        "GBP AC01 normalisation on a verified GB account",
+        ac01_norm("GBP", "120.50", "CUST-000002", GB_CORE),
+        "RULE-AC01-IBAN-NORMALISE",
+        {"creditor_iban": (GB_CORE, NORMALISATION)},
+    )
+    book.repairable(
+        "STRAIGHT_THROUGH_VALID",
+        "IN_SCOPE_AC01",
+        ["FORMAT_NORMALISATION"],
+        "JPY AC01 normalisation for a small payment",
+        ac01_norm("JPY", "5000", "CUST-000001", DE_CORE),
+        "RULE-AC01-IBAN-NORMALISE",
+        {"creditor_iban": (DE_CORE, NORMALISATION)},
+    )
 
     # 59-60. Lower-case BIC normalises to a verified BIC: straight-through (RC01 normalisation).
-    book.repairable("STRAIGHT_THROUGH_VALID", "IN_SCOPE_RC01", ["FORMAT_NORMALISATION"],
-                    "RC01 with a lower-case BIC that is valid once case is normalised",
-                    pay("RC01", "EUR", "310.00", "CUST-000001", bic="synbdeff", clearing="99900001"),
-                    "RULE-RC01-BIC-FROM-CLEARING", {"creditor_bic": ("SYNBDEFF", NORMALISATION)})
-    book.repairable("STRAIGHT_THROUGH_VALID", "IN_SCOPE_RC01", ["FORMAT_NORMALISATION"],
-                    "RC01 with a lower-case GB BIC that is valid once case is normalised",
-                    pay("RC01", "GBP", "75.00", "CUST-000002", bic="synbgb2l", clearing="601613"),
-                    "RULE-RC01-BIC-FROM-CLEARING", {"creditor_bic": ("SYNBGB2L", NORMALISATION)})
+    book.repairable(
+        "STRAIGHT_THROUGH_VALID",
+        "IN_SCOPE_RC01",
+        ["FORMAT_NORMALISATION"],
+        "RC01 with a lower-case BIC that is valid once case is normalised",
+        pay("RC01", "EUR", "310.00", "CUST-000001", bic="synbdeff", clearing="99900001"),
+        "RULE-RC01-BIC-FROM-CLEARING",
+        {"creditor_bic": ("SYNBDEFF", NORMALISATION)},
+    )
+    book.repairable(
+        "STRAIGHT_THROUGH_VALID",
+        "IN_SCOPE_RC01",
+        ["FORMAT_NORMALISATION"],
+        "RC01 with a lower-case GB BIC that is valid once case is normalised",
+        pay("RC01", "GBP", "75.00", "CUST-000002", bic="synbgb2l", clearing="601613"),
+        "RULE-RC01-BIC-FROM-CLEARING",
+        {"creditor_bic": ("SYNBGB2L", NORMALISATION)},
+    )
 
     # 61-62. Additional normalisation cases in other currencies.
-    book.repairable("STRAIGHT_THROUGH_VALID", "IN_SCOPE_AC01", ["FORMAT_NORMALISATION"],
-                    "USD AC01 normalisation for a mid-size payment",
-                    ac01_norm("USD", "2450.75", "CUST-000001", DE_CORE), "RULE-AC01-IBAN-NORMALISE",
-                    {"creditor_iban": (DE_CORE, NORMALISATION)})
-    book.repairable("STRAIGHT_THROUGH_VALID", "IN_SCOPE_AC01", ["FORMAT_NORMALISATION"],
-                    "EUR AC01 normalisation on a GB account (cross-border), straight-through",
-                    ac01_norm("EUR", "3300.00", "CUST-000002", GB_CORE), "RULE-AC01-IBAN-NORMALISE",
-                    {"creditor_iban": (GB_CORE, NORMALISATION)})
+    book.repairable(
+        "STRAIGHT_THROUGH_VALID",
+        "IN_SCOPE_AC01",
+        ["FORMAT_NORMALISATION"],
+        "USD AC01 normalisation for a mid-size payment",
+        ac01_norm("USD", "2450.75", "CUST-000001", DE_CORE),
+        "RULE-AC01-IBAN-NORMALISE",
+        {"creditor_iban": (DE_CORE, NORMALISATION)},
+    )
+    book.repairable(
+        "STRAIGHT_THROUGH_VALID",
+        "IN_SCOPE_AC01",
+        ["FORMAT_NORMALISATION"],
+        "EUR AC01 normalisation on a GB account (cross-border), straight-through",
+        ac01_norm("EUR", "3300.00", "CUST-000002", GB_CORE),
+        "RULE-AC01-IBAN-NORMALISE",
+        {"creditor_iban": (GB_CORE, NORMALISATION)},
+    )
 
     # 63-64. Extra BE04 address fills (pending).
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE04", ["BENEFICIARY_FIELD_ADDRESS"],
-                    "BE04 address missing on a EUR 2250.00 payment for a DE customer",
-                    pay("BE04", "EUR", "2250.00", "CUST-000003", address=None), "RULE-BE04-ADDRESS-FROM-MASTER",
-                    {"creditor_address": ("2 Sample Road, Mocktown, 20002, DE", CONTENT)})
-    book.repairable("BENEFICIARY_CHANGE", "IN_SCOPE_BE04", ["BENEFICIARY_FIELD_ADDRESS"],
-                    "BE04 address missing on a GBP payment for the GB customer, pending approval",
-                    pay("BE04", "GBP", "905.00", "CUST-000002", address=None), "RULE-BE04-ADDRESS-FROM-MASTER",
-                    {"creditor_address": ("5 Riverside Court, Mocktown, M1 2AB, GB", CONTENT)})
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_BE04",
+        ["BENEFICIARY_FIELD_ADDRESS"],
+        "BE04 address missing on a EUR 2250.00 payment for a DE customer",
+        pay("BE04", "EUR", "2250.00", "CUST-000003", address=None),
+        "RULE-BE04-ADDRESS-FROM-MASTER",
+        {"creditor_address": ("2 Sample Road, Mocktown, 20002, DE", CONTENT)},
+    )
+    book.repairable(
+        "BENEFICIARY_CHANGE",
+        "IN_SCOPE_BE04",
+        ["BENEFICIARY_FIELD_ADDRESS"],
+        "BE04 address missing on a GBP payment for the GB customer, pending approval",
+        pay("BE04", "GBP", "905.00", "CUST-000002", address=None),
+        "RULE-BE04-ADDRESS-FROM-MASTER",
+        {"creditor_address": ("5 Riverside Court, Mocktown, M1 2AB, GB", CONTENT)},
+    )
 
     return book.finalise()
 
 
-def sample_payments(rng: random.Random, primary: dict[str, dict[str, Any]], customer_ids: list[str]) -> list[dict[str, Any]]:
+def sample_payments(
+    rng: random.Random, primary: dict[str, dict[str, Any]], customer_ids: list[str]
+) -> list[dict[str, Any]]:
     codes = ["AC01"] * 35 + ["BE04"] * 25 + ["RC01"] * 20 + ["BE01"] * 15 + ["AM04"] * 5
-    currencies = ["USD"] * 30 + ["EUR"] * 35 + ["GBP"] * 15 + ["JPY"] * 10 + ["CHF"] * 5 + ["INR"] * 5
+    currencies = (
+        ["USD"] * 30 + ["EUR"] * 35 + ["GBP"] * 15 + ["JPY"] * 10 + ["CHF"] * 5 + ["INR"] * 5
+    )
     out: list[dict[str, Any]] = []
     for i in range(SAMPLE_SIZE):
         code = rng.choice(codes)
@@ -739,14 +1169,18 @@ def sample_payments(rng: random.Random, primary: dict[str, dict[str, Any]], cust
         else:
             amount = f"{10 ** rng.uniform(1.5, 4.8):.2f}"
         value_date = (BASE_DATE + timedelta(days=rng.randint(0, 27))).isoformat()
-        payment = build_payment(f"PAY-{100001 + i:08d}", code, currency, amount, cid, primary, value_date=value_date)
+        payment = build_payment(
+            f"PAY-{100001 + i:08d}", code, currency, amount, cid, primary, value_date=value_date
+        )
         if code == "AC01" and payment["creditor_iban"]:
             if rng.random() < 0.5:
                 payment["creditor_iban"] = messy(payment["creditor_iban"])
             else:
                 payment["creditor_iban"] = corrupt_check_digits(payment["creditor_iban"])
         elif code == "BE04":
-            payment["creditor_address"] = None if rng.random() < 0.7 else "1 Partial Road, Testville, DE"
+            payment["creditor_address"] = (
+                None if rng.random() < 0.7 else "1 Partial Road, Testville, DE"
+            )
         elif code == "RC01":
             payment["creditor_bic"] = None
         elif code == "BE01":
@@ -769,9 +1203,13 @@ def _schema_validators() -> dict[str, Draft202012Validator]:
     }
     registry: Registry = Registry()
     for schema in schemas.values():
-        registry = registry.with_resource(schema["$id"], Resource.from_contents(schema, default_specification=DRAFT202012))
+        registry = registry.with_resource(
+            schema["$id"], Resource.from_contents(schema, default_specification=DRAFT202012)
+        )
     return {
-        name: Draft202012Validator(schema, registry=registry, format_checker=Draft202012Validator.FORMAT_CHECKER)
+        name: Draft202012Validator(
+            schema, registry=registry, format_checker=Draft202012Validator.FORMAT_CHECKER
+        )
         for name, schema in schemas.items()
     }
 
@@ -800,8 +1238,12 @@ def pii_scan(obj: Any, label: str) -> list[str]:
             errors.append(f"{label}: email-like value")
     for record in obj if isinstance(obj, list) else []:
         if isinstance(record, dict):
-            bic = record.get("creditor_bic") or (record.get("input_payment") or {}).get("creditor_bic")
-            if bic and not (str(bic).upper().startswith("SYN") and _BIC_FIELD.match(str(bic).upper())):
+            bic = record.get("creditor_bic") or (record.get("input_payment") or {}).get(
+                "creditor_bic"
+            )
+            if bic and not (
+                str(bic).upper().startswith("SYN") and _BIC_FIELD.match(str(bic).upper())
+            ):
                 errors.append(f"{label}: BIC without SYN prefix")
     return errors
 
@@ -831,10 +1273,16 @@ def verify(
             # A MALFORMED label must be justified: schema failure or a minor-unit breach.
             schema_fail = bool(list(payment_v.iter_errors(case["input_payment"])))
             minor_fail = False
-            if isinstance(case["input_payment"], dict) and isinstance(case["input_payment"].get("amount"), str):
+            if isinstance(case["input_payment"], dict) and isinstance(
+                case["input_payment"].get("amount"), str
+            ):
                 amount = case["input_payment"]["amount"]
                 currency = case["input_payment"].get("currency")
-                if currency in MINOR_UNITS and "." in amount and len(amount.split(".")[1]) > MINOR_UNITS[currency]:
+                if (
+                    currency in MINOR_UNITS
+                    and "." in amount
+                    and len(amount.split(".")[1]) > MINOR_UNITS[currency]
+                ):
                     minor_fail = True
             if not (schema_fail or minor_fail):
                 errors.append(f"{case['case_id']} labelled MALFORMED but payload is valid")
@@ -859,18 +1307,30 @@ def verify(
             errors.append(f"coverage: {tag} has {tag_counts[tag]} < {minimum}")
     for tag in MIN_PER_CURRENCY_TAGS:
         for currency in THRESHOLDS:
-            if not any(tag in c["edge_tags"] and c["input_payment"]["currency"] == currency for c in cases):
+            if not any(
+                tag in c["edge_tags"] and c["input_payment"]["currency"] == currency for c in cases
+            ):
                 errors.append(f"coverage: {tag} missing for {currency}")
-    fields_in_pending = {f for c in cases if c["expected_routing"] == PENDING for f in c["expected_repaired_fields"]}
+    fields_in_pending = {
+        f for c in cases if c["expected_routing"] == PENDING for f in c["expected_repaired_fields"]
+    }
     for field in BENEFICIARY_FIELDS:
         if field not in fields_in_pending:
             errors.append(f"coverage: no pending case changes {field}")
     categories = Counter(c["category"] for c in cases)
     expected_categories = {
-        "STRAIGHT_THROUGH_VALID", "THRESHOLD_BOUNDARY_EQUAL", "THRESHOLD_BOUNDARY_ABOVE", "BENEFICIARY_CHANGE",
-        "FORCED_RETRY_DUPLICATE", "UNREPAIRABLE_MISSING_DATA", "UNREPAIRABLE_REFERENCE_NOT_FOUND",
-        "UNREPAIRABLE_AMBIGUOUS_REFERENCE", "UNREPAIRABLE_UNSUPPORTED_CURRENCY",
-        "UNREPAIRABLE_OUT_OF_SCOPE_CODE", "UNREPAIRABLE_POST_VALIDATION_FAILED", "MALFORMED_PAYLOAD",
+        "STRAIGHT_THROUGH_VALID",
+        "THRESHOLD_BOUNDARY_EQUAL",
+        "THRESHOLD_BOUNDARY_ABOVE",
+        "BENEFICIARY_CHANGE",
+        "FORCED_RETRY_DUPLICATE",
+        "UNREPAIRABLE_MISSING_DATA",
+        "UNREPAIRABLE_REFERENCE_NOT_FOUND",
+        "UNREPAIRABLE_AMBIGUOUS_REFERENCE",
+        "UNREPAIRABLE_UNSUPPORTED_CURRENCY",
+        "UNREPAIRABLE_OUT_OF_SCOPE_CODE",
+        "UNREPAIRABLE_POST_VALIDATION_FAILED",
+        "MALFORMED_PAYLOAD",
     }
     for category in sorted(expected_categories - set(categories)):
         errors.append(f"category {category} has no cases")
@@ -884,7 +1344,9 @@ def verify(
     for row in customers:
         if row["iban"] and not is_valid_iban(row["iban"]):
             errors.append(f"reference IBAN fails Mod-97 for {row['record_id']}")
-    verified_de_clearing = Counter(b["clearing_code"] for b in banks if b["country"] == "DE" and b["status"] == "VERIFIED")
+    verified_de_clearing = Counter(
+        b["clearing_code"] for b in banks if b["country"] == "DE" and b["status"] == "VERIFIED"
+    )
     if verified_de_clearing["55500001"] != 2:
         errors.append("ambiguity trap 55500001 must be shared by exactly two verified DE banks")
 
@@ -894,7 +1356,9 @@ def verify(
     errors += pii_scan(banks, "ref_banks")
     errors += pii_scan([c["input_payment"] for c in cases], "eval_exceptions")
     for name_field in ("creditor_name", "debtor"):
-        for payment in samples + [c["input_payment"] for c in cases if isinstance(c["input_payment"], dict)]:
+        for payment in samples + [
+            c["input_payment"] for c in cases if isinstance(c["input_payment"], dict)
+        ]:
             value = payment.get(name_field)
             if isinstance(value, str) and not value.lower().startswith("synthetic"):
                 errors.append(f"{name_field} is not synthetic: {value!r}")
@@ -917,8 +1381,18 @@ def _json(obj: Any) -> str:
     return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
 
 
-def build(seed: int) -> tuple[dict[str, str], dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, str]], list[dict[str, Any]]]:
-    rng = random.Random(seed)
+def build(
+    seed: int,
+) -> tuple[
+    dict[str, str],
+    dict[str, Any],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, str]],
+    list[dict[str, Any]],
+]:
+    # Seeded PRNG for reproducible fictional test data only. Not used for anything security-sensitive.
+    rng = random.Random(seed)  # noqa: S311
     customers = CORE_CUSTOMERS + bulk_customers(rng)
     primary = _primary(customers)
     customer_ids = sorted({row["customer_ref_id"] for row in customers})
@@ -937,15 +1411,22 @@ def build(seed: int) -> tuple[dict[str, str], dict[str, Any], list[dict[str, Any
         "sample_rejected_payments.json": _json(samples),
         "eval_exceptions.jsonl": "\n".join(
             json.dumps(c, ensure_ascii=False, separators=(",", ":")) for c in cases
-        ) + "\n",
+        )
+        + "\n",
     }
     return files, {}, customers, samples, BANKS, cases
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="PRNG seed (default: %(default)s)")
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT, help="output directory (default: data/)")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--seed", type=int, default=DEFAULT_SEED, help="PRNG seed (default: %(default)s)"
+    )
+    parser.add_argument(
+        "--out-dir", type=Path, default=DEFAULT_OUT, help="output directory (default: data/)"
+    )
     args = parser.parse_args(argv)
 
     files, _, customers, samples, banks, cases = build(args.seed)
@@ -963,7 +1444,9 @@ def main(argv: list[str] | None = None) -> int:
             handle.write(text)
 
     print(f"seed={args.seed}  out={out_dir}")
-    print(f"ref_customers rows={len(customers)}  ref_banks={len(banks)}  sample payments={len(samples)}  eval cases={len(cases)}")
+    print(
+        f"ref_customers rows={len(customers)}  ref_banks={len(banks)}  sample payments={len(samples)}  eval cases={len(cases)}"
+    )
     print("\nEval cases by category:")
     for category, count in summary["categories"].items():
         print(f"  {category:<40} {count:>3}")

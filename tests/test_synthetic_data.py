@@ -19,7 +19,13 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "generate_synthetic_data.py"
 DATA = ROOT / "data"
-FILES = ["ref_banks.json", "ref_accounts.json", "ref_customers.json", "sample_rejected_payments.json", "eval_exceptions.jsonl"]
+FILES = [
+    "ref_banks.json",
+    "ref_accounts.json",
+    "ref_customers.json",
+    "sample_rejected_payments.json",
+    "eval_exceptions.jsonl",
+]
 
 
 @pytest.fixture(scope="module")
@@ -34,11 +40,18 @@ def gen() -> ModuleType:
 @pytest.fixture(scope="module")
 def built(gen):
     files, _, customers, samples, banks, cases = gen.build(gen.DEFAULT_SEED)
-    return {"files": files, "customers": customers, "samples": samples, "banks": banks, "cases": cases}
+    return {
+        "files": files,
+        "customers": customers,
+        "samples": samples,
+        "banks": banks,
+        "cases": cases,
+    }
 
 
 def _run(out_dir: Path, seed: int) -> subprocess.CompletedProcess:
-    return subprocess.run(
+    # Fixed argv list, no shell, and only this repository's own script.
+    return subprocess.run(  # noqa: S603
         [sys.executable, str(SCRIPT), "--seed", str(seed), "--out-dir", str(out_dir)],
         capture_output=True,
         text=True,
@@ -97,7 +110,7 @@ def test_eval_lines_are_one_json_object_each(built) -> None:
 
 
 def test_routing_labels_follow_spec_rules(gen, built) -> None:
-    """Independent re-derivation of routing from eval-spec §4: CONTENT on a beneficiary field, or amount > threshold."""
+    """Routing re-derived from eval-spec §4, independently of the generator."""
     for case in built["cases"]:
         if case["expected_status"] == "UNREPAIRABLE":
             assert case["expected_routing"] == "UNREPAIRABLE"
@@ -108,7 +121,9 @@ def test_routing_labels_follow_spec_rules(gen, built) -> None:
         beneficiary = any(kind == "CONTENT" for kind in kinds.values())
         payment = case["input_payment"]
         above = Decimal(payment["amount"]) > gen.THRESHOLDS[payment["currency"]]
-        expected = "PENDING_SECOND_PERSON_APPROVAL" if (beneficiary or above) else "STRAIGHT_THROUGH_READY"
+        expected = (
+            "PENDING_SECOND_PERSON_APPROVAL" if (beneficiary or above) else "STRAIGHT_THROUGH_READY"
+        )
         assert case["expected_routing"] == expected, case["case_id"]
         assert case["expected_beneficiary_modified"] == beneficiary, case["case_id"]
 
@@ -125,11 +140,17 @@ def test_low_value_beneficiary_change_routes_for_approval(built) -> None:
 def test_retry_cases_include_the_maximum_of_thirty(built) -> None:
     counts = [c["force_retry_count"] for c in built["cases"] if c["force_retry_count"] > 0]
     assert max(counts) == 30
-    assert all(c["expected_routing"] == "STRAIGHT_THROUGH_READY" for c in built["cases"] if c["force_retry_count"])
+    assert all(
+        c["expected_routing"] == "STRAIGHT_THROUGH_READY"
+        for c in built["cases"]
+        if c["force_retry_count"]
+    )
 
 
 def test_ambiguity_trap_is_present_in_bank_directory(built) -> None:
-    shared = [b for b in built["banks"] if b["clearing_code"] == "55500001" and b["status"] == "VERIFIED"]
+    shared = [
+        b for b in built["banks"] if b["clearing_code"] == "55500001" and b["status"] == "VERIFIED"
+    ]
     assert len(shared) == 2 and {b["country"] for b in shared} == {"DE"}
 
 
@@ -140,7 +161,12 @@ def test_unverified_customer_has_no_verified_iban(built) -> None:
 
 def test_pii_scan_flags_non_synthetic_bank_identifier(gen) -> None:
     """A structurally valid IBAN with a registered-looking bank code must be rejected."""
-    planted = [{"creditor_iban": gen.make_iban("DE", "37040044" + "0532013000"), "creditor_name": "Synthetic X"}]
+    planted = [
+        {
+            "creditor_iban": gen.make_iban("DE", "37040044" + "0532013000"),
+            "creditor_name": "Synthetic X",
+        }
+    ]
     errors = gen.pii_scan(planted, "test")
     assert any("non-synthetic bank identifier" in e for e in errors)
 
@@ -151,7 +177,7 @@ def test_pii_scan_flags_an_email_address(gen) -> None:
 
 
 def test_verify_flags_a_real_looking_name(gen, built) -> None:
-    """Names are checked in verify(): every customer and payment name must carry the Synthetic marker."""
+    """Names are checked in verify(): every customer name must carry the Synthetic marker."""
     customers = [dict(row) for row in built["customers"]]
     customers[0] = dict(customers[0], legal_name="Jane Doe")
     errors, _ = gen.verify(customers, built["banks"], built["samples"], built["cases"])
@@ -162,4 +188,6 @@ def test_iban_helpers_round_trip(gen) -> None:
     valid = gen.iban("GB", 31926819, "601613")
     assert gen.is_valid_iban(valid)
     assert not gen.is_valid_iban(gen.corrupt_check_digits(valid))
-    assert gen.is_valid_iban(gen.messy(valid))  # spaced, lower-case form normalises to the same value
+    assert gen.is_valid_iban(
+        gen.messy(valid)
+    )  # spaced, lower-case form normalises to the same value

@@ -41,7 +41,9 @@ def schemas() -> dict[str, dict[str, Any]]:
 def registry(schemas: dict[str, dict[str, Any]]) -> Registry:
     reg: Registry = Registry()
     for schema in schemas.values():
-        reg = reg.with_resource(schema["$id"], Resource.from_contents(schema, default_specification=DRAFT202012))
+        reg = reg.with_resource(
+            schema["$id"], Resource.from_contents(schema, default_specification=DRAFT202012)
+        )
     return reg
 
 
