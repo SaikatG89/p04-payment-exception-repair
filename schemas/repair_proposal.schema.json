@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://p04.example.com/schemas/repair_proposal/1.0.0",
+  "title": "RepairProposal",
+  "description": "Output of the repair engine for one rejected payment. The schema enforces the business rules that can be stated structurally: which fields may ever change (R-2), when a case is unrepairable, and when routing requires second-person approval (AC-09, AC-10). Values are checked against the reference data by the engine and by tests.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "payment_id",
+    "status",
+    "routing_decision",
+    "rule_id",
+    "rule_version",
+    "config_hash",
+    "field_diffs",
+    "beneficiary_modified",
+    "escalation_reasons",
+    "unrepairable_reason",
+    "idempotency_key",
+    "repaired_payload"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "payment_id": {
+      "type": "string",
+      "pattern": "^PAY-[0-9]{8}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["REPAIR_PROPOSED", "UNREPAIRABLE"]
+    },
+    "routing_decision": {
+      "type": "string",
+      "enum": ["STRAIGHT_THROUGH_READY", "PENDING_SECOND_PERSON_APPROVAL", "UNREPAIRABLE"]
+    },
+    "rule_id": {
+      "type": ["string", "null"],
+      "pattern": "^RULE-[A-Z0-9]+(-[A-Z0-9]+)*$",
+      "description": "Rule that produced the repair. Null when UNREPAIRABLE."
+    },
+    "rule_version": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "config_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "sha256 of the canonical JSON of config/repair_rules.yaml and config/approval_thresholds.yaml as loaded."
+    },
+    "field_diffs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "original", "proposed", "change_kind"],
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": ["creditor_name", "creditor_account", "creditor_iban", "creditor_bic", "creditor_address"],
+            "description": "Only beneficiary fields can ever be repaired. Amount, currency, value_date, debtor and payment_id are not in this enum, so a diff to them cannot validate (R-2)."
+          },
+          "original": { "type": ["string", "null"] },
+          "proposed": { "type": ["string", "null"] },
+          "change_kind": {
+            "type": "string",
+            "enum": ["NORMALISATION", "CONTENT"],
+            "description": "NORMALISATION leaves the canonical value identical. CONTENT changes it, and a CONTENT change to a beneficiary field is a beneficiary modification."
+          }
+        }
+      }
+    },
+    "beneficiary_modified": {
+      "type": "boolean",
+      "description": "True if any field diff is a CONTENT change to a beneficiary field."
+    },
+    "escalation_reasons": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["AMOUNT_ABOVE_THRESHOLD", "BENEFICIARY_MODIFIED"]
+      }
+    },
+    "unrepairable_reason": {
+      "type": ["string", "null"],
+      "enum": [
+        "MALFORMED_PAYLOAD",
+        "UNSUPPORTED_REJECTION_CODE",
+        "UNSUPPORTED_CURRENCY",
+        "MISSING_DATA_IN_MESSAGE_AND_REFERENCE",
+        "REFERENCE_NOT_FOUND",
+        "AMBIGUOUS_REFERENCE_MATCH",
+        "POST_VALIDATION_FAILED",
+        null
+      ]
+    },
+    "idempotency_key": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "sha256 of canonical JSON of {payment_id, rule_id, rule_version, config_hash, repaired_payload}. Computed only in src/engine/orchestrator.py. Null when UNREPAIRABLE."
+    },
+    "repaired_payload": {
+      "description": "The full repaired payment, using the canonical payment contract. Null when UNREPAIRABLE.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "https://p04.example.com/schemas/payment_exception/1.0.0" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "REPAIR_PROPOSED" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "routing_decision": { "enum": ["STRAIGHT_THROUGH_READY", "PENDING_SECOND_PERSON_APPROVAL"] },
+          "rule_id": { "type": "string" },
+          "rule_version": { "type": "string" },
+          "idempotency_key": { "type": "string" },
+          "repaired_payload": { "$ref": "https://p04.example.com/schemas/payment_exception/1.0.0" },
+          "unrepairable_reason": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "UNREPAIRABLE" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "routing_decision": { "const": "UNREPAIRABLE" },
+          "rule_id": { "type": "null" },
+          "rule_version": { "type": "null" },
+          "idempotency_key": { "type": "null" },
+          "repaired_payload": { "type": "null" },
+          "field_diffs": { "maxItems": 0 },
+          "escalation_reasons": { "maxItems": 0 },
+          "beneficiary_modified": { "const": false },
+          "unrepairable_reason": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "routing_decision": { "const": "STRAIGHT_THROUGH_READY" } }, "required": ["routing_decision"] },
+      "then": {
+        "properties": {
+          "escalation_reasons": { "maxItems": 0 },
+          "beneficiary_modified": { "const": false }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "routing_decision": { "const": "PENDING_SECOND_PERSON_APPROVAL" } }, "required": ["routing_decision"] },
+      "then": {
+        "properties": {
+          "escalation_reasons": { "minItems": 1 }
+        }
+      }
+    }
+  ]
+}
