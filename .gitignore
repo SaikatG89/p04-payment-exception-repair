@@ -32,3 +32,15 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# More secret material (Grep and git respect .gitignore, so secrets stay out of searches and commits)
+.envrc
+credentials.json
+*.p12
+*.pfx
+.git-credentials
+.netrc
+.npmrc
+.pypirc
+id_rsa*
+id_ed25519*

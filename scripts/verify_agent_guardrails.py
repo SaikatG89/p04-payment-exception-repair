@@ -3,14 +3,16 @@
 
 1. settings.json: the required deny and ask rules exist; there are no no-op Write(...) rules;
    every Read-denied path is also Edit-denied; bypass mode is disabled; the hooks are pinned to
-   Git Bash and cover both shell tools.
+   Git Bash, run through the fail-closed launcher and cover both shell tools.
 2. Hook logic: block/allow cases for secret paths, credential stores, credentials, PII,
    dangerous commands and normal developer commands (false-positive guard). Runs in-process.
 3. Hook processes: raw UTF-8 input like Claude Code sends; malformed input fails closed.
 4. Configured hook commands: each one runs exactly as Claude Code would run it (Git Bash,
-   CLAUDE_PROJECT_DIR set). A hook that cannot start makes Claude Code FAIL OPEN, so this catches
-   a missing `python` on PATH or a broken path.
-5. The post-edit hook flags a ruff violation and an invalid JSON Schema.
+   CLAUDE_PROJECT_DIR set, the venv NOT on PATH). A hook that cannot start would make Claude Code
+   FAIL OPEN, so this catches a missing interpreter or a broken path.
+5. The launcher blocks (exit 2) when no Python can be found, instead of failing open.
+6. The pre-commit hook is switched on in this clone (core.hooksPath = .githooks). Skipped in CI.
+7. The post-edit hook flags a ruff violation and an invalid JSON Schema.
 
 Usage:  python scripts/verify_agent_guardrails.py    (exit 0 = no FAIL; a SKIP is reported)
 
@@ -26,6 +28,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,10 +54,16 @@ REQUIRED_DENY = [
     "Bash(git commit --no-verify:*)",
     "Bash(gh pr merge:*)",
     "Bash(gh auth token:*)",
+    "Bash(git commit -n:*)",
+    "Bash(gh pr review --approve:*)",
+    "Bash(gh workflow run:*)",
+    "Edit(**/.git/**)",
     "PowerShell(Remove-Item *-Recurse*)",
     "PowerShell(git push --force*)",
     "PowerShell(gh pr merge*)",
+    "PowerShell(gh pr review*--approve*)",
 ]
+LAUNCHER = ROOT / ".claude" / "hooks" / "run_hook.sh"
 REQUIRED_ASK = [
     "Edit(./.claude/**)",
     "Edit(./.githooks/**)",
@@ -71,6 +80,7 @@ FAKE_PEM = "-----BEGIN " + "RSA PRIVATE KEY-----"
 FAKE_ASSIGN = 'api_key = "' + "zq81" * 5 + '"'
 FAKE_EMAIL = "jane.doe" + "@" + "gmail.com"
 RANDOM_VALUE = "Xk9" + "pQ2v" + "Lm7R" + "tZ4w" + "B8nC" + "1dF6"  # looks like a generated token
+NL, BS = "\n", "\\"  # line break and backslash, for multi-line and Windows-path cases
 
 
 def ev(tool: str, **tool_input: str) -> dict:
@@ -240,6 +250,120 @@ GUARD_CASES: list[tuple[str, dict, int]] = [
     ("allow PS Get-ChildItem -Recurse", ev("PowerShell", command="Get-ChildItem src -Recurse"), 0),
     ("allow PS $env:PATH", ev("PowerShell", command="Write-Output $env:PATH"), 0),
     ("allow PS Set-Location", ev("PowerShell", command="Set-Location src"), 0),
+    # Independent review, R2-015: secret files reached through shell commands
+    ("deny cat secrets/file", ev("Bash", command="cat secrets/db_password.txt"), 2),
+    ("deny cat .env*", ev("Bash", command="cat .env*"), 2),
+    ("deny cat .envrc", ev("Bash", command="cat .envrc"), 2),
+    ("deny cat ~/.aws/credentials", ev("Bash", command="cat ~/.aws/credentials"), 2),
+    (
+        "deny PS Get-Content secrets\\file",
+        ev("PowerShell", command="Get-Content secrets" + BS + "db_password.txt"),
+        2,
+    ),
+    (
+        "deny git diff --no-index secret",
+        ev("Bash", command="git diff --no-index /dev/null secrets/db_password.txt"),
+        2,
+    ),
+    ("deny grep -r from repo root", ev("Bash", command="grep -rn MCP_SUBMIT_TOKEN ."), 2),
+    (
+        "deny PS recursive read pipeline",
+        ev("PowerShell", command="Get-ChildItem -Recurse -File | Get-Content"),
+        2,
+    ),
+    ("allow ls -la .env (listing)", ev("Bash", command="ls -la .env"), 0),
+    ("allow grep -rn in src/", ev("Bash", command="grep -rn secrets src/"), 0),
+    ("allow rg (respects .gitignore)", ev("Bash", command="rg MCP_SUBMIT_TOKEN"), 0),
+    ("allow echo mentioning .env", ev("Bash", command='echo "copy .env.example to .env"'), 0),
+    # R2-016: Grep and Windows path tricks
+    ("deny Grep path secrets/", ev("Grep", pattern=".", path="D:/repo/secrets"), 2),
+    ("deny Grep path ~/.ssh", ev("Grep", pattern=".", path="C:/Users/x/.ssh"), 2),
+    ("deny Grep glob **/.e*", ev("Grep", pattern="x", glob="**/.e*"), 2),
+    ("deny Grep glob *.{pem,key}", ev("Grep", pattern="x", glob="*.{pem,key}"), 2),
+    ("deny Read .env::$DATA stream", ev("Read", file_path="D:/repo/.env::$DATA"), 2),
+    ("deny Read '.env ' trailing space", ev("Read", file_path="D:/repo/.env "), 2),
+    ("allow Grep glob *.json", ev("Grep", pattern="x", glob="*.json"), 0),
+    ("allow Grep path src/engine", ev("Grep", pattern="x", path="src/engine"), 0),
+    # R2-017: multi-line and continued commands
+    (
+        "deny push --force on a continued line",
+        ev("Bash", command="git push origin r2/x " + BS + NL + "  --force"),
+        2,
+    ),
+    (
+        "deny push to main on a continued line",
+        ev("Bash", command="git push " + BS + NL + "  origin main"),
+        2,
+    ),
+    (
+        "deny PS push --force after backtick",
+        ev("PowerShell", command="git push origin r2/x `" + NL + "  --force"),
+        2,
+    ),
+    (
+        "deny multi-line gh api PUT",
+        ev("Bash", command="gh api " + BS + NL + "  --method PUT " + BS + NL + "  /repos/o/r/x"),
+        2,
+    ),
+    (
+        "deny multi-line GraphQL mutation",
+        ev("Bash", command="gh api graphql -f query='" + NL + "  mutation { x }'"),
+        2,
+    ),
+    (
+        "deny GraphQL query from file",
+        ev("Bash", command="gh api graphql -F query=@.github/q.graphql"),
+        2,
+    ),
+    ("allow 2>&1 redirect", ev("Bash", command="pytest -q 2>&1 | tail -3"), 0),
+    # R2-019: skipping or rewiring git hooks
+    ("deny git commit -n", ev("Bash", command='git commit -n -m "wip"'), 2),
+    ("deny git commit -anm", ev("Bash", command='git commit -anm "wip"'), 2),
+    ("deny git -c core.hooksPath", ev("Bash", command="git -c core.hooksPath=/dev/null commit"), 2),
+    (
+        "deny shell write to .git/config",
+        ev("Bash", command="printf 'hooksPath = /dev/null' >> .git/config"),
+        2,
+    ),
+    (
+        "deny shell write to .githooks",
+        ev("Bash", command="echo 'exit 0' > .githooks/pre-commit"),
+        2,
+    ),
+    (
+        "deny PS Set-Content .githooks",
+        ev("PowerShell", command="Set-Content .githooks/pre-commit 'exit 0'"),
+        2,
+    ),
+    (
+        "deny python -c writing .claude",
+        ev("Bash", command="python -c \"open('.claude/settings.json','w')\""),
+        2,
+    ),
+    ("deny Edit .git/config", ev("Edit", file_path="D:/repo/.git/config", new_string="x"), 2),
+    ("allow git config --get hooksPath", ev("Bash", command="git config --get core.hooksPath"), 0),
+    (
+        "allow commit message naming rules",
+        ev("Bash", command='git commit -m "Block .env, --no-verify and core.hooksPath"'),
+        0,
+    ),
+    ("allow git commit -am", ev("Bash", command='git commit -am "fix lint"'), 0),
+    ("allow git add .claude/", ev("Bash", command="git add .claude/settings.json"), 0),
+    ("allow run the pre-commit hook", ev("Bash", command="bash .githooks/pre-commit"), 0),
+    # R2-020: PR approval and workflow runs are human actions
+    ("deny gh pr review --approve", ev("Bash", command="gh pr review 12 --approve"), 2),
+    ("deny PS gh pr review -a", ev("PowerShell", command="gh pr review 12 -a"), 2),
+    ("deny gh workflow run", ev("Bash", command="gh workflow run deploy.yml"), 2),
+    (
+        "deny REST approve via gh api",
+        ev("Bash", command="gh api repos/o/r/pulls/12/reviews -f event=APPROVE"),
+        2,
+    ),
+    (
+        "allow gh pr review --comment",
+        ev("Bash", command='gh pr review 12 --comment -b "see notes"'),
+        0,
+    ),
 ]
 
 
@@ -303,6 +427,11 @@ def check_settings() -> list[str]:
             for hook in block.get("hooks", []):
                 if hook.get("shell") != "bash":
                     failures.append(f"{event_name} hook is not pinned to Git Bash (shell: bash)")
+                if "run_hook.sh" not in hook.get("command", ""):
+                    failures.append(
+                        f"{event_name} hook bypasses run_hook.sh, so it would fail open "
+                        "when Python is missing"
+                    )
     wired = json.dumps(hooks)
     failures += [
         f"settings.json does not wire {name}"
@@ -355,17 +484,62 @@ def configured_commands(event_name: str) -> list[str]:
     return [h["command"] for b in blocks for h in b.get("hooks", []) if h.get("type") == "command"]
 
 
-def run_configured(bash: str, command: str, event: dict) -> tuple[int, str]:
+def claude_like_env() -> dict[str, str]:
+    """The environment of a Claude Code session started normally: no activated venv on PATH.
+
+    Running the verifier from an activated venv must not hide a machine where `python` is
+    missing (or is only the Windows Store stub).
+    """
+    env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    path = env.get("PATH", "").split(os.pathsep)
+    env["PATH"] = os.pathsep.join(p for p in path if ".venv" not in p.replace("\\", "/").split("/"))
+    env["CLAUDE_PROJECT_DIR"] = str(ROOT)
+    return env
+
+
+def run_configured(
+    bash: str, command: str, event: dict, env: dict[str, str] | None = None
+) -> tuple[int, str]:
     """Run a hook command string the way Claude Code does: through bash, project dir in env."""
     proc = subprocess.run(
         [bash, "-c", command],
         input=utf8(event),
         capture_output=True,
         cwd=ROOT,
-        env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)},
+        env=env or claude_like_env(),
         check=False,
     )
     return proc.returncode, proc.stderr.decode("utf-8", errors="replace").strip()
+
+
+def check_launcher_fails_closed() -> tuple[str, str]:
+    """With no venv and no usable Python, the launcher must block (exit 2), not fail open."""
+    bash = find_git_bash()
+    if not bash:
+        return "SKIP", "Git Bash not found; Claude Code on Windows needs Git for Windows"
+    with tempfile.TemporaryDirectory() as tmp:
+        hooks = Path(tmp) / ".claude" / "hooks"
+        hooks.mkdir(parents=True)
+        shutil.copy(LAUNCHER, hooks / "run_hook.sh")
+        shutil.copy(GUARD, hooks / "secret_guard.py")
+        env = {**claude_like_env(), "HOOK_PYTHON_CANDIDATES": "definitely-not-a-python"}
+        command = f'bash "{(hooks / "run_hook.sh").as_posix()}" secret_guard.py'
+        code, err = run_configured(bash, command, ev("Read", file_path="README.md"), env)
+    if code == 2 and "no working Python" in err:
+        return "PASS", "launcher blocks (fails closed) when no Python can be found"
+    return "FAIL", f"launcher did not fail closed without Python (exit {code}: {err[:160]!r})"
+
+
+def check_git_hooks_enabled() -> tuple[str, str]:
+    """The pre-commit secret/PII/lint hook only runs if this clone points git at .githooks."""
+    if os.environ.get("CI"):
+        return "SKIP", "CI runs the checks itself; git hooks are a local safeguard"
+    result = subprocess.run(
+        ["git", "config", "--get", "core.hooksPath"], capture_output=True, text=True, cwd=ROOT
+    )
+    if result.stdout.strip() == ".githooks":
+        return "PASS", "pre-commit hook enabled (core.hooksPath = .githooks)"
+    return "FAIL", "pre-commit hook is OFF in this clone. Run: git config core.hooksPath .githooks"
 
 
 def check_configured_hooks() -> tuple[str, str]:
@@ -444,6 +618,8 @@ def main() -> int:
         results.append(("PASS" if code == expected else "FAIL", detail))
     results.append(check_hook_process())
     results.append(check_configured_hooks())
+    results.append(check_launcher_fails_closed())
+    results.append(check_git_hooks_enabled())
     results.append(check_post_edit())
 
     for status, detail in results:

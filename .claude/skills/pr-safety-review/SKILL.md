@@ -60,5 +60,8 @@ report **PASS**, **FAIL (file:line, why)** or **N/A**. Any FAIL blocks the PR.
     (`python scripts/check_task_deps.py <id>`).
 
 ## Output
-Give a table: `# | Check | Result | Evidence`. Then a verdict: **APPROVE** or **REQUEST CHANGES**.
+Give a table: `# | Check | Result | Evidence`. Then a **recommendation for the human reviewer**:
+approve or request changes. The human reads the diff and submits the review in the GitHub web
+UI. **Never run `gh pr review --approve` yourself.** An agent approval would replace the human
+check that branch protection depends on (the guard blocks it anyway).
 If a defect was caught, add an entry to `docs/agent-review-log.md`.

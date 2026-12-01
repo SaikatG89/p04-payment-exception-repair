@@ -81,6 +81,7 @@
       "Edit(~/_netrc)",
       "Edit(~/.config/gh/**)",
       "Edit(~/AppData/Roaming/GitHub CLI/**)",
+      "Edit(**/.git/**)",
       "Bash(cat .env)",
       "Bash(printenv:*)",
       "Bash(gh auth token:*)",
@@ -109,6 +110,10 @@
       "Bash(docker push:*)",
       "Bash(kubectl:*)",
       "Bash(terraform apply:*)",
+      "Bash(git commit -n:*)",
+      "Bash(gh pr review --approve:*)",
+      "Bash(gh pr review -a:*)",
+      "Bash(gh workflow run:*)",
       "PowerShell(Get-Content .env)",
       "PowerShell(Get-ChildItem env:*)",
       "PowerShell(gh auth token*)",
@@ -133,7 +138,10 @@
       "PowerShell(gh api --method*)",
       "PowerShell(docker push*)",
       "PowerShell(kubectl*)",
-      "PowerShell(terraform apply*)"
+      "PowerShell(terraform apply*)",
+      "PowerShell(git commit -n*)",
+      "PowerShell(gh pr review*--approve*)",
+      "PowerShell(gh workflow run*)"
     ]
   },
   "hooks": {
@@ -144,7 +152,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/secret_guard.py\"",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_hook.sh\" secret_guard.py",
             "timeout": 10
           }
         ]
@@ -157,7 +165,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/post_edit_check.py\"",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_hook.sh\" post_edit_check.py",
             "timeout": 60
           }
         ]

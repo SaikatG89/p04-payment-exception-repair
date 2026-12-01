@@ -52,3 +52,17 @@ def test_staged_scan_reads_utf16_and_skips_binary() -> None:
     text = GUARD._decode_blob(secret.encode("utf-16"))  # PowerShell 5.1 writes UTF-16
     assert text is not None and GUARD.check_content("script.ps1", text)
     assert GUARD._decode_blob(b"\x00\x01\x02binary") is None
+
+
+def test_launcher_fails_closed_without_python() -> None:
+    status, detail = guardrails.check_launcher_fails_closed()
+    if status == "SKIP":
+        pytest.skip(detail)
+    assert status == "PASS", detail
+
+
+def test_pre_commit_hook_is_enabled_in_this_clone() -> None:
+    status, detail = guardrails.check_git_hooks_enabled()
+    if status == "SKIP":
+        pytest.skip(detail)
+    assert status == "PASS", detail

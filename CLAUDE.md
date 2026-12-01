@@ -89,4 +89,5 @@ Never claim a command passed without running it. Never edit a test just to make 
 ## Agent boundaries
 See `docs/agent-boundaries.md`. In short: work only inside this repo, never read secrets,
 never force-push, never push to `main`, never deploy outside the local non-prod stack, never
-disable or bypass hooks (`--no-verify`) or CI gates.
+disable or bypass hooks (`--no-verify`, `-n`, `core.hooksPath`) or CI gates. Never approve a PR
+or trigger a workflow; approvals and workflow runs are human actions.
