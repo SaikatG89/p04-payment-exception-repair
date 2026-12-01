@@ -1,0 +1,36 @@
+#!/usr/bin/env sh
+# Repo pre-commit hook. One-time setup per clone:  git config core.hooksPath .githooks
+set -e
+ROOT="$(git rev-parse --show-toplevel)"
+if [ -x "$ROOT/.venv/Scripts/python.exe" ]; then PY="$ROOT/.venv/Scripts/python.exe"
+elif [ -x "$ROOT/.venv/bin/python" ]; then PY="$ROOT/.venv/bin/python"
+else PY="python"; fi
+
+# 1. Block secret files, credential-like content and real-looking emails in staged changes
+"$PY" "$ROOT/.claude/hooks/secret_guard.py" --staged
+
+# 2. Lint staged Python files
+PY_FILES=$(git diff --cached --name-only --diff-filter=ACMR -- '*.py')
+if [ -n "$PY_FILES" ]; then
+  if ! "$PY" -m ruff --version >/dev/null 2>&1; then
+    echo "[pre-commit] ruff is not installed. Set up the venv first:" >&2
+    echo "             python -m venv .venv && pip install -e \".[dev]\"" >&2
+    exit 1
+  fi
+  # shellcheck disable=SC2086
+  "$PY" -m ruff check $PY_FILES
+fi
+
+# 3. Validate staged JSON Schemas (Role 1's contracts)
+SCHEMA_FILES=$(git diff --cached --name-only --diff-filter=ACMR -- 'schemas/*.json')
+for f in $SCHEMA_FILES; do
+  "$PY" -c "import json, sys; from jsonschema import Draft202012Validator as V; V.check_schema(json.load(open(sys.argv[1], encoding='utf-8')))" "$f" \
+    || { echo "[pre-commit] $f is not a valid JSON Schema (Draft 2020-12)" >&2; exit 1; }
+done
+
+# 4. Validate config when it changes (the loader arrives in Task 2.2)
+if git diff --cached --name-only | grep -q '^config/.*\.ya\?ml$'; then
+  if [ -f "$ROOT/src/config/loader.py" ]; then
+    "$PY" -m src.config.loader --check
+  fi
+fi
